@@ -1,4 +1,5 @@
-import { type DynamicModule, type INestApplication, Module } from '@nestjs/common';
+import { type DynamicModule, type INestApplication, Module, RequestMethod } from '@nestjs/common';
+import type { Express } from 'express';
 import { BancoModule } from './banco/index.js';
 import type { Config } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
@@ -17,8 +18,14 @@ export class AppModule {
   }
 }
 
+/** Única rota fora de /api: não depende de subdomínio (monitoramento e proxy). */
+export const ROTAS_FORA_DE_API = [{ path: 'health', method: RequestMethod.GET }];
+
 /** Configuração HTTP comum à aplicação real e aos testes de integração. */
 export function configurarHttp(app: INestApplication, config: Config): void {
+  // Todo controller nasce sob /api, onde o subdomínio é exigido; não depende de cada controller.
+  app.setGlobalPrefix('api', { exclude: ROTAS_FORA_DE_API });
   app.use('/api', exigirSubdominio(config.dominioBase));
+  (app.getHttpAdapter().getInstance() as Express).disable('x-powered-by');
   app.enableShutdownHooks();
 }
