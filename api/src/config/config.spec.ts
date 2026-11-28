@@ -17,7 +17,18 @@ describe('carregarConfig', () => {
     });
   });
 
-  it.each(['localhost', 'LOCALHOST', 'app.localhost', '127.0.0.1'])(
+  it.each([
+    'localhost',
+    'LOCALHOST',
+    'app.localhost',
+    '127.0.0.1',
+    // DEF-001
+    'localhost.',
+    'app.localhost.',
+    '::1',
+    '[::1]',
+    '0:0:0:0:0:0:0:1',
+  ])(
     'recusa domínio local em produção (%s)',
     (dominio) => {
       expect(() => carregarConfig({ ...base, DOMINIO_BASE: dominio })).toThrow(
