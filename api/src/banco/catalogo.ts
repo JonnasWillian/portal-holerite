@@ -51,7 +51,9 @@ export async function conferirCatalogo(db: Kysely<unknown>): Promise<ProblemaDeC
         where k.conrelid = c.oid and k.contype = 'f' and (a.attnum is null or not k.conkey @> array[a.attnum])
       ) as fks_sem_empresa,
       exists (select 1 from pg_roles r where r.rolname = 'admin_plataforma'
-        and has_table_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        and (has_table_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+          -- Permissão concedida coluna a coluna não aparece em has_table_privilege.
+          or has_any_column_privilege(r.oid, c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
       ) as admin_tem_acesso
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
@@ -89,6 +91,17 @@ export async function conferirCatalogo(db: Kysely<unknown>): Promise<ProblemaDeC
     if (p.rolsuper === null) add(p.nome, 'papel não existe');
     else if (p.rolsuper || p.rolbypassrls) add(p.nome, 'papel é superusuário ou tem BYPASSRLS');
   }
+
+  // Nenhum dos dois pode ser membro de outro papel: com o vínculo, admin_plataforma faria SET ROLE
+  // app (ou outro papel) e ganharia o acesso dele, mesmo com NOINHERIT.
+  const vinculos = await sql<{ membro: string; papel: string }>`
+    select m.rolname as membro, p.rolname as papel
+    from pg_auth_members a
+    join pg_roles m on m.oid = a.member
+    join pg_roles p on p.oid = a.roleid
+    where m.rolname = any(${[...PAPEIS_SEM_BYPASS]}::text[])
+    order by 1, 2`.execute(db);
+  for (const v of vinculos.rows) add(v.membro, `é membro do papel ${v.papel}`);
 
   // Nada pode pertencer a app nem a admin_plataforma: o dono ignora o RLS sem FORCE e pode desligá-lo.
   const donos = await sql<{ objeto: string; papel: string }>`

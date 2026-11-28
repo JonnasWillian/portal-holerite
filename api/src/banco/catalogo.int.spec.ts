@@ -44,6 +44,25 @@ describe('papéis e catálogo do banco (PostgreSQL real)', () => {
     ]);
   });
 
+  it('tarefa guarda só ids: a lista de colunas é fixa (coluna nova exige revisão do Tech Lead)', async () => {
+    const { rows } = await sql<{ coluna: string; tipo: string }>`
+      select column_name as coluna, data_type as tipo
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'tarefa'
+      order by ordinal_position`.execute(dono);
+    expect(rows).toEqual([
+      { coluna: 'id', tipo: 'uuid' },
+      { coluna: 'empresa_id', tipo: 'uuid' },
+      { coluna: 'tipo', tipo: 'text' },
+      { coluna: 'referencia_id', tipo: 'uuid' },
+      { coluna: 'situacao', tipo: 'text' },
+      { coluna: 'tentativas', tipo: 'integer' },
+      { coluna: 'disponivel_em', tipo: 'timestamp with time zone' },
+      { coluna: 'criada_em', tipo: 'timestamp with time zone' },
+      { coluna: 'concluida_em', tipo: 'timestamp with time zone' },
+    ]);
+  });
+
   it('(5) o catálogo real está conforme: toda tabela fora da lista fechada segue a regra', async () => {
     expect(await conferirCatalogo(dono as unknown as Kysely<unknown>)).toEqual([]);
   });
@@ -73,6 +92,10 @@ describe('papéis e catálogo do banco (PostgreSQL real)', () => {
       await criarTabelaCerta(db, 't19_fk_sem_empresa', 'alvo_id uuid references t19_alvo (id),');
       await criarTabelaCerta(db, 't19_admin_le');
       await sql`grant select on t19_admin_le to admin_plataforma`.execute(db);
+      await criarTabelaCerta(db, 't19_admin_coluna', 'segredo text,');
+      await sql`grant select (segredo) on t19_admin_coluna to admin_plataforma`.execute(db);
+      // Com o vínculo, admin_plataforma poderia fazer SET ROLE app e ler tudo o que o app lê.
+      await sql`grant app to admin_plataforma`.execute(db);
       await sql`create view t19_view as select * from empresa`.execute(db);
       await sql`create function t19_definer() returns int language sql security definer as 'select 1'`.execute(db);
       await sql`create table t19_do_app (id int)`.execute(db);
@@ -96,6 +119,8 @@ describe('papéis e catálogo do banco (PostgreSQL real)', () => {
         't19_politica_aberta: política permissiva diferente da padrão',
         't19_fk_sem_empresa: chave estrangeira sem empresa_id: t19_fk_sem_empresa_alvo_id_fkey',
         't19_admin_le: admin_plataforma tem permissão em tabela de empresa',
+        't19_admin_coluna: admin_plataforma tem permissão em tabela de empresa',
+        'admin_plataforma: é membro do papel app',
         't19_view: view sem security_invoker',
         't19_definer: função SECURITY DEFINER fora da lista revisada',
         't19_do_app: pertence ao papel app',
