@@ -1,0 +1,30 @@
+{
+  "name": "portal-holerite",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "api",
+    "web",
+    "e2e"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:unidade": "npm run test:unidade --workspaces --if-present",
+    "test:integracao": "npm run test:integracao -w api",
+    "test:e2e": "npm run test -w e2e",
+    "build": "npm run build -w api -w web",
+    "banco:subir": "docker compose up -d --wait banco",
+    "migrar": "npm run migrar -w api --"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
