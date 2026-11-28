@@ -18,8 +18,12 @@ function obrigatoria(env: NodeJS.ProcessEnv, nome: string): string {
   return valor;
 }
 
+/** localhost (com ou sem ponto final) ou qualquer IP: nenhum serve de domínio base em produção. */
 function ehLocal(dominio: string): boolean {
-  return dominio === 'localhost' || dominio.endsWith('.localhost') || /^[\d.]+$/.test(dominio);
+  const semPontoFinal = dominio.replace(/\.+$/, '');
+  const ipv4 = /^[\d.]+$/.test(semPontoFinal);
+  const ipv6 = dominio.includes(':');
+  return semPontoFinal === 'localhost' || semPontoFinal.endsWith('.localhost') || ipv4 || ipv6;
 }
 
 /**

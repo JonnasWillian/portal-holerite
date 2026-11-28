@@ -5,7 +5,7 @@ import { Banco } from '../banco/index.js';
 export class SaudeController {
   constructor(private readonly banco: Banco) {}
 
-  /** Fora de /api: não depende de subdomínio (usado pelo monitoramento e pelo proxy). */
+  /** Fora de /api (exceção do prefixo global em app.module.ts): não depende de subdomínio. */
   @Get()
   async verificar(): Promise<{ status: 'ok' }> {
     try {
