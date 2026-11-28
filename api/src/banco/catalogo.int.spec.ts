@@ -1,0 +1,108 @@
+// T19, critérios 4 e 5: papéis e catálogo do banco.
+import { type Kysely, sql } from 'kysely';
+import { afterAll, describe, expect, it } from 'vitest';
+import { conferirCatalogo, type ProblemaDeCatalogo } from './catalogo.js';
+import { criarKysely } from './conexao.js';
+import { aplicarIsolamentoPorEmpresa } from './isolamento.js';
+import { URL_DONO } from './isolamento.apoio.js';
+
+const dono = criarKysely(URL_DONO, 1);
+
+/** Roda DDL de teste numa transação que sempre é desfeita: nada fica no banco. */
+async function semDeixarRastro(ddl: (trx: Kysely<unknown>) => Promise<void>): Promise<ProblemaDeCatalogo[]> {
+  const trx = await dono.startTransaction().execute();
+  try {
+    await ddl(trx as unknown as Kysely<unknown>);
+    return await conferirCatalogo(trx as unknown as Kysely<unknown>);
+  } finally {
+    await trx.rollback().execute();
+  }
+}
+
+async function criarTabelaCerta(db: Kysely<unknown>, nome: string, extra = ''): Promise<void> {
+  await sql`create table ${sql.table(nome)} (
+    empresa_id uuid not null references empresa (id),
+    id uuid not null default gen_random_uuid(),
+    ${sql.raw(extra)}
+    primary key (empresa_id, id))`.execute(db);
+  await aplicarIsolamentoPorEmpresa(db, nome);
+}
+
+describe('papéis e catálogo do banco (PostgreSQL real)', () => {
+  afterAll(() => dono.destroy());
+
+  it('(4) o papel app não é dono de nada e não tem BYPASSRLS nem superusuário', async () => {
+    const { rows } = await sql<{ rolname: string; rolsuper: boolean; rolbypassrls: boolean; objetos: number }>`
+      select r.rolname, r.rolsuper, r.rolbypassrls,
+        (select count(*)::int from pg_class c where c.relowner = r.oid)
+        + (select count(*)::int from pg_proc p where p.proowner = r.oid)
+        + (select count(*)::int from pg_namespace n where n.nspowner = r.oid) as objetos
+      from pg_roles r where r.rolname in ('app', 'admin_plataforma') order by r.rolname`.execute(dono);
+    expect(rows).toEqual([
+      { rolname: 'admin_plataforma', rolsuper: false, rolbypassrls: false, objetos: 0 },
+      { rolname: 'app', rolsuper: false, rolbypassrls: false, objetos: 0 },
+    ]);
+  });
+
+  it('(5) o catálogo real está conforme: toda tabela fora da lista fechada segue a regra', async () => {
+    expect(await conferirCatalogo(dono as unknown as Kysely<unknown>)).toEqual([]);
+  });
+
+  it('(5) uma tabela de empresa criada com a política padrão e FK composta passa', async () => {
+    const problemas = await semDeixarRastro(async (db) => {
+      await criarTabelaCerta(db, 't19_pai');
+      await criarTabelaCerta(db, 't19_filho', 'pai_id uuid not null,');
+      await sql`alter table t19_filho add foreign key (empresa_id, pai_id) references t19_pai (empresa_id, id)`.execute(db);
+    });
+    expect(problemas).toEqual([]);
+  });
+
+  it('(5) o catálogo reprova cada esquecimento', async () => {
+    const problemas = await semDeixarRastro(async (db) => {
+      await sql`create table t19_sem_empresa (id uuid primary key)`.execute(db);
+      await sql`create table t19_empresa_nula (empresa_id uuid references empresa (id))`.execute(db);
+      await aplicarIsolamentoPorEmpresa(db, 't19_empresa_nula');
+      await sql`create table t19_sem_rls (empresa_id uuid not null references empresa (id))`.execute(db);
+      await criarTabelaCerta(db, 't19_sem_forcar');
+      await sql`alter table t19_sem_forcar no force row level security`.execute(db);
+      await criarTabelaCerta(db, 't19_sem_politica');
+      await sql`drop policy isolamento_por_empresa on t19_sem_politica`.execute(db);
+      await criarTabelaCerta(db, 't19_politica_aberta');
+      await sql`create policy aberta on t19_politica_aberta for select using (true)`.execute(db);
+      await sql`create table t19_alvo (id uuid primary key)`.execute(db);
+      await criarTabelaCerta(db, 't19_fk_sem_empresa', 'alvo_id uuid references t19_alvo (id),');
+      await criarTabelaCerta(db, 't19_admin_le');
+      await sql`grant select on t19_admin_le to admin_plataforma`.execute(db);
+      await sql`create view t19_view as select * from empresa`.execute(db);
+      await sql`create function t19_definer() returns int language sql security definer as 'select 1'`.execute(db);
+      await sql`create table t19_do_app (id int)`.execute(db);
+      // Para transferir a posse, o dono precisa poder assumir o papel app, e o app precisa de
+      // CREATE no schema. Tudo isso é desfeito no rollback.
+      await sql`grant app to current_user`.execute(db);
+      await sql`grant create on schema public to app`.execute(db);
+      await sql`alter table t19_do_app owner to app`.execute(db);
+    });
+
+    const achados = problemas.map((p) => `${p.objeto}: ${p.problema}`);
+    expect(achados).toEqual(
+      expect.arrayContaining([
+        't19_sem_empresa: sem coluna empresa_id uuid',
+        't19_empresa_nula: empresa_id aceita nulo',
+        't19_sem_rls: RLS desativado',
+        't19_sem_rls: RLS não forçado',
+        't19_sem_rls: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
+        't19_sem_forcar: RLS não forçado',
+        't19_sem_politica: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
+        't19_politica_aberta: política permissiva diferente da padrão',
+        't19_fk_sem_empresa: chave estrangeira sem empresa_id: t19_fk_sem_empresa_alvo_id_fkey',
+        't19_admin_le: admin_plataforma tem permissão em tabela de empresa',
+        't19_view: view sem security_invoker',
+        't19_definer: função SECURITY DEFINER fora da lista revisada',
+        't19_do_app: pertence ao papel app',
+      ]),
+    );
+    // A tabela-alvo da FK também não segue a regra; nenhuma tabela certa aparece.
+    expect(achados.filter((a) => a.startsWith('t19_alvo:')).length).toBeGreaterThan(0);
+    expect(new Set(problemas.map((p) => p.objeto)).has('empresa')).toBe(false);
+  });
+});

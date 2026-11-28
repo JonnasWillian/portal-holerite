@@ -25,6 +25,7 @@ Requisitos: Node 22 (`.nvmrc`) e Docker.
 cp .env.example .env
 npm install
 npm run banco:subir          # PostgreSQL 18 em localhost:55432
+npm run banco:preparar       # papéis dono e app e migrações (lê as variáveis do .env exportadas)
 npm run dev -w api           # API em http://localhost:3000
 npm run dev -w web           # web em https://<empresa>.localhost:5173
 ```
@@ -46,5 +47,20 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
 | `npm run test:integracao` | Testes da API contra o PostgreSQL (precisa das variáveis do `.env`) |
 | `npm run test:e2e` | Sobe API e web e roda o Playwright em `horizon` e `demo` |
 | `npm run migrar -- <up\|down\|latest\|reset\|status>` | Migrações, com `DATABASE_URL_DONO` |
+| `npm run banco:preparar` | Só local e CI: cria o papel `dono`, aplica as migrações e define a senha do `app` |
+
+## Isolamento entre empresas (T19)
+
+- Dados de empresa só se acessam por `banco.comEmpresa(empresaId, trx => ...)`: abre a transação e
+  define a empresa com `set_config('app.empresa_id', ..., true)`, que vale só para ela.
+- Toda tabela de empresa tem `empresa_id uuid NOT NULL`, chaves estrangeiras com `empresa_id` e a
+  política padrão: na migração, chame `aplicarIsolamentoPorEmpresa(db, 'tabela')`
+  (`api/src/banco/isolamento.ts`) e conceda ao `app` só o que ele precisa.
+- Fora do RLS, só a lista fechada de `api/src/banco/catalogo.ts` (`empresa`, `tarefa` e as tabelas
+  do migrador). O teste de catálogo reprova qualquer tabela nova que não siga a regra.
+- Papéis: `dono` (migrações), `app` (aplicação, sem BYPASSRLS, dono de nada) e `admin_plataforma`
+  (comandos do administrador, sem permissão em tabelas de empresa). Senhas ficam fora das migrações.
+- Tarefas em segundo plano: `enfileirarTarefa(trx, tipo)` dentro de `comEmpresa` grava a empresa da
+  transação; o executor roda o manipulador dentro dessa empresa.
 
 O CI (`.github/workflows/ci.yml`) roda lint, tipos, unidade, integração com PostgreSQL 18, build e E2E.
