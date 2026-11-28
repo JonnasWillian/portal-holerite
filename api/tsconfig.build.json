@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "dist", "src/**/*.spec.ts", "src/banco/migracoes-de-teste"]
+  "exclude": ["node_modules", "dist", "src/**/*.spec.ts", "src/**/*.apoio.ts", "src/banco/migracoes-de-teste"]
 }
