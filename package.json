@@ -17,7 +17,8 @@
     "test:e2e": "npm run test -w e2e",
     "build": "npm run build -w api -w web",
     "banco:subir": "docker compose up -d --wait banco",
-    "migrar": "npm run migrar -w api --"
+    "migrar": "npm run migrar -w api --",
+    "banco:preparar": "npm run banco:preparar -w api"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
