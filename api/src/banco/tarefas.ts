@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { type ControlledTransaction, type Kysely, sql } from 'kysely';
-import { definirEmpresaNaTransacao, type Trx } from './com-empresa.js';
+import { definirEmpresaNaTransacao, restringir, type Trx } from './com-empresa.js';
 import type { Tabelas } from './tabelas.js';
 
 export interface TarefaEmExecucao {
@@ -82,7 +82,7 @@ async function rodarManipulador(
   try {
     const manipulador = manipuladores[tarefa.tipo];
     if (!manipulador) throw new Error(`Nenhum manipulador para o tipo ${tarefa.tipo}`);
-    await manipulador(comPonto, tarefa);
+    await manipulador(restringir(comPonto), tarefa);
     await comPonto.releaseSavepoint('manipulador').execute();
   } catch (erro) {
     await comPonto.rollbackToSavepoint('manipulador').execute();

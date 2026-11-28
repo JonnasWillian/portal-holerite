@@ -2,8 +2,17 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 import { EMPRESA_DA_TRANSACAO } from './isolamento.js';
 import type { Tabelas } from './tabelas.js';
 
-/** Transação já presa a uma empresa. Os repositórios recebem só isto, nunca o pool. */
-export type Trx = Transaction<Tabelas>;
+/**
+ * Transação já presa a uma empresa: é o que repositórios e manipuladores recebem, nunca o pool.
+ * Não enxerga `tarefa`, que fica fora do RLS (lista fechada): só o módulo banco lê e grava
+ * tarefas, pelo executor e por `enfileirarTarefa`.
+ */
+export type Trx = Transaction<Omit<Tabelas, 'tarefa'>>;
+
+/** Entrega a transação completa do módulo banco com o tipo restrito. Só muda o tipo. */
+export function restringir(trx: Transaction<Tabelas>): Trx {
+  return trx as unknown as Trx;
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,7 +48,7 @@ export async function comEmpresa<T>(
   validarEmpresaId(empresaId);
   return db.transaction().execute(async (trx) => {
     await definirEmpresaNaTransacao(trx, empresaId);
-    return callback(trx);
+    return callback(restringir(trx));
   });
 }
 

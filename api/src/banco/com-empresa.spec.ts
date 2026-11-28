@@ -1,6 +1,6 @@
 import type { Kysely } from 'kysely';
 import { describe, expect, it, vi } from 'vitest';
-import { comEmpresa, EmpresaInvalidaError, validarEmpresaId } from './com-empresa.js';
+import { comEmpresa, EmpresaInvalidaError, type Trx, validarEmpresaId } from './com-empresa.js';
 import type { Tabelas } from './tabelas.js';
 
 describe('comEmpresa', () => {
@@ -17,4 +17,13 @@ describe('comEmpresa', () => {
       expect(transaction).not.toHaveBeenCalled();
     },
   );
+
+  it('o Trx entregue a repositórios e manipuladores não enxerga a tabela tarefa (conferido pelo tsc)', () => {
+    // Se o Trx voltar a incluir tarefa, a diretiva abaixo fica sem uso e "npm run typecheck" falha.
+    const consultaProibida = (trx: Trx) =>
+      // @ts-expect-error tarefa fica fora do Trx: só o módulo banco lê e grava tarefas.
+      trx.selectFrom('tarefa').selectAll();
+    const consultaPermitida = (trx: Trx) => trx.selectFrom('empresa').select(['id', 'subdominio']);
+    expect([typeof consultaProibida, typeof consultaPermitida]).toEqual(['function', 'function']);
+  });
 });

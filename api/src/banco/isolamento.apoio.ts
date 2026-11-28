@@ -67,7 +67,10 @@ export async function criarCenario(dono: Kysely<Tabelas>, app: Kysely<Tabelas>):
   return { x, y };
 }
 
-export async function lerItens(db: Kysely<Tabelas>): Promise<Item[]> {
+/** Qualquer coisa que execute SQL: o pool, a transação completa ou o Trx restrito. */
+export type Executor = Pick<Kysely<unknown>, 'getExecutor'>;
+
+export async function lerItens(db: Executor): Promise<Item[]> {
   const { rows } = await sql<Item>`select empresa_id, texto from ${sql.table(TABELA_DE_TESTE)} order by texto`.execute(db);
   return rows;
 }
