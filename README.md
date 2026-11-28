@@ -19,7 +19,7 @@ holerites. Cada empresa é acessada pelo próprio subdomínio.
 
 ## Rodar localmente
 
-Requisitos: Node 22 (`.nvmrc`) e Docker.
+Requisitos: Node 26 LTS (`.nvmrc`) e Docker.
 
 ```bash
 cp .env.example .env

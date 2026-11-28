@@ -2,7 +2,7 @@
   "name": "portal-holerite",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": ">=26 <27"
   },
   "workspaces": [
     "api",
