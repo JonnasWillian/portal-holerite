@@ -68,14 +68,27 @@ async function entrar(empresa: string, identificador: string, senha: string): Pr
 }
 
 describe('simulação da API (contrato de api/openapi.yaml)', () => {
-  it('implementa exatamente as rotas /api do contrato', async () => {
+  // Rotas que a interface do funcionário (T6) usa. O contrato pode ter outras (ex.: o login do
+  // RH, da T10); elas não reprovam, porque a simulação só precisa servir a interface da T6.
+  const ROTAS_DA_INTERFACE: [metodo: string, caminho: string, status: number][] = [
+    ['GET', '/api/contexto', 200],
+    ['GET', '/api/manifest.webmanifest', 200],
+    ['GET', '/api/sessao', 200],
+    ['POST', '/api/sessao', 200],
+    ['DELETE', '/api/sessao', 204],
+    ['GET', '/api/holerites', 200],
+    ['GET', '/api/holerites/{id}/pdf', 200],
+  ];
+
+  it('as rotas que a interface usa estão no contrato e a simulação responde a cada uma', async () => {
     const contrato = readFileSync(new URL('../../api/openapi.yaml', import.meta.url), 'utf8');
-    const caminhos = [...contrato.matchAll(/^ {2}(\/api\/[^:]+):$/gm)].map((m) => m[1]);
-    expect(caminhos.sort()).toEqual(['/api/contexto', '/api/holerites', '/api/holerites/{id}/pdf', '/api/manifest.webmanifest', '/api/sessao']);
-    const cookie = await entrar('horizon', '1001', SENHA_HORIZON);
-    for (const caminho of caminhos) {
+    const caminhosDoContrato = new Set([...contrato.matchAll(/^ {2}(\/api\/[^:]+):$/gm)].map((m) => m[1]));
+    for (const [metodo, caminho, status] of ROTAS_DA_INTERFACE) {
+      expect(caminhosDoContrato.has(caminho), `${caminho} no openapi.yaml`).toBe(true);
+      const cookie = await entrar('horizon', '1001', SENHA_HORIZON);
       const real = caminho.replace('{id}', CONTAS[0].holerites[0].id);
-      expect((await pedir('GET', real, { cookie })).status, caminho).toBe(200);
+      const corpo = metodo === 'POST' ? { identificador: '1001', senha: SENHA_HORIZON } : undefined;
+      expect((await pedir(metodo, real, { cookie, corpo })).status, `${metodo} ${caminho}`).toBe(status);
     }
   });
 

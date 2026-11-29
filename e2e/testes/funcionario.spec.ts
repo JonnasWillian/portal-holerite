@@ -83,7 +83,10 @@ for (const empresa of EMPRESAS) {
       await expect(page.getByRole('button', { name: `Abrir holerite de ${holerite} (abre em nova aba)` })).toBeVisible();
       await expect(page.getByRole('button', { name: `Baixar holerite de ${holerite}`, exact: true })).toBeVisible();
     }
-    if (empresa.comLogo) await expect(page.getByRole('link', { name: empresa.nome })).toHaveAttribute('href', '/');
+    // Logo ou nome é link para o início, com alvo de pelo menos 48 px (design 5.4; DEF-001 da T6).
+    const linkDoInicio = page.getByRole('banner').getByRole('link', { name: empresa.nome });
+    await expect(linkDoInicio).toHaveAttribute('href', '/');
+    expect((await linkDoInicio.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     await semViolacoesDeAcessibilidade(page);
     await semRolagemHorizontal(page);
 

@@ -115,6 +115,11 @@ main:focus {
   text-decoration: none;
 }
 
+/* Com sessão o logo (ou o nome) é link para o início: alvo de 48 px (design 5.4, 8). */
+a.logo {
+  min-height: var(--alvo-minimo);
+}
+
 .logo__imagem {
   display: block;
   max-height: var(--logo-altura-max);
