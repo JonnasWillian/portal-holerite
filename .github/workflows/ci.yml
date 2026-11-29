@@ -69,7 +69,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # O Playwright fica no workspace e2e (não na raiz): o comando precisa rodar nele.
+      - run: npm exec -w e2e -- playwright install --with-deps chromium
       - name: E2E
         run: npm run test:e2e
         env:
