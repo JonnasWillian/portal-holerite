@@ -1,7 +1,8 @@
 // Só desenvolvimento e CI: dados fictícios para testar o login, a lista e o PDF em localhost. São os
 // mesmos casos da simulação e do E2E da interface (T6), para o E2E rodar contra a API real.
 // Uso: node dist/banco/semente-local.js
-// Lê DATABASE_URL_DONO, SEMENTE_RH_EMAIL, SEMENTE_SENHA (contas de horizon) e SEMENTE_SENHA_DEMO
+// Lê DATABASE_URL_DONO, SEMENTE_RH_EMAIL (RH de horizon e e-mail do funcionário 1001 de horizon),
+// SEMENTE_SENHA (contas de horizon) e SEMENTE_SENHA_DEMO
 // (contas de demo; se ausente, usa SEMENTE_SENHA). As senhas e o e-mail vêm do ambiente (.env local,
 // nunca commitado) e não aparecem na saída.
 // É idempotente: rodar de novo deixa as empresas, as contas e os holerites no mesmo estado.
@@ -31,6 +32,8 @@ interface FuncionarioDaSemente {
   matricula: string;
   situacao: 'ativo' | 'desativado';
   holerites: HoleriteDaSemente[];
+  /** Entra também com o e-mail de SEMENTE_RH_EMAIL (a conta de teste do solicitante). */
+  comEmailDeTeste?: boolean;
 }
 
 interface EmpresaDaSemente {
@@ -56,6 +59,7 @@ const EMPRESAS: EmpresaDaSemente[] = [
         cpf: '11144477735',
         matricula: '1001',
         situacao: 'ativo',
+        comEmailDeTeste: true,
         holerites: [
           { arquivo: 'horizon-2026-11-decimo-terceiro-1.pdf', competencia: '2026-11', tipo: 'decimo-terceiro-1', tipoRotulo: '13º salário – 1ª parcela' },
           { arquivo: 'horizon-2026-11-mensal.pdf', competencia: '2026-11', tipo: 'mensal', tipoRotulo: 'Mensal' },
@@ -117,12 +121,15 @@ async function semear(): Promise<void> {
       for (const f of e.funcionarios) {
         // Cada conta tem o seu próprio hash, com sal próprio, mesmo com a mesma senha.
         const senha_hash = await gerarHashDeSenha(senha);
+        const emailDoFuncionario = f.comEmailDeTeste ? email : null;
         const holerites = f.holerites.map((h) => ({ ...h, conteudo: readFileSync(join(PASTA_DOS_PDFS, h.arquivo)) }));
         await comEmpresa(db, id, async (trx) => {
           const funcionario = await trx
             .insertInto('funcionario')
-            .values({ empresa_id: id, nome: f.nome, cpf: f.cpf, matricula: f.matricula, senha_hash, situacao: f.situacao })
-            .onConflict((oc) => oc.columns(['empresa_id', 'cpf']).doUpdateSet({ nome: f.nome, matricula: f.matricula, senha_hash, situacao: f.situacao }))
+            .values({ empresa_id: id, nome: f.nome, cpf: f.cpf, matricula: f.matricula, email: emailDoFuncionario, senha_hash, situacao: f.situacao })
+            .onConflict((oc) =>
+              oc.columns(['empresa_id', 'cpf']).doUpdateSet({ nome: f.nome, matricula: f.matricula, email: emailDoFuncionario, senha_hash, situacao: f.situacao }),
+            )
             .returning('id')
             .executeTakeFirstOrThrow();
 
@@ -166,7 +173,11 @@ async function semear(): Promise<void> {
         );
       }
 
-      const contas = e.funcionarios.map((f) => `${f.matricula}${f.situacao === 'desativado' ? ' (desativada)' : ''}: ${f.holerites.length} holerite(s)`);
+      const contas = e.funcionarios.map(
+        (f) =>
+          `${f.matricula}${f.comEmailDeTeste ? ' (também pelo e-mail de SEMENTE_RH_EMAIL)' : ''}` +
+          `${f.situacao === 'desativado' ? ' (desativada)' : ''}: ${f.holerites.length} holerite(s)`,
+      );
       console.log(
         `${e.subdominio}: empresa ${e.situacao}` +
           (contas.length ? `; funcionários ${contas.join(', ')} (${holeritesNovos} novo(s)); senha de ${e.variavelDaSenha}` : '') +
