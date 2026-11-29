@@ -11,21 +11,16 @@ import { type ApoioDeContas, criarApoioDeContas, type EmpresaDeTeste } from '../
 import type { Config } from '../config/config.js';
 
 const ENDERECO_NAO_ENCONTRADO = { type: 'about:blank', title: 'Endereço não encontrado', status: 404 };
+// Corpos do contrato do Front-end (api/openapi.yaml, T6).
 const EMPRESA_SUSPENSA = {
-  type: 'about:blank',
+  type: 'urn:portal-holerite:problema:empresa-suspensa',
   title: 'Acesso suspenso.',
   status: 403,
-  codigo: 'empresa_suspensa',
   detail: 'Procure o RH da sua empresa.',
 };
-const CREDENCIAIS_INVALIDAS = { type: 'about:blank', title: 'Não foi possível entrar.', status: 401, codigo: 'credenciais_invalidas' };
-const CONTA_DESATIVADA = { type: 'about:blank', title: 'Seu acesso foi desativado.', status: 403, codigo: 'conta_desativada' };
-const SESSAO_AUSENTE = {
-  type: 'about:blank',
-  title: 'Sua sessão terminou. Entre de novo para continuar.',
-  status: 401,
-  codigo: 'sessao_ausente',
-};
+const CREDENCIAIS_INVALIDAS = { type: 'urn:portal-holerite:problema:credenciais-invalidas', title: 'Não foi possível entrar', status: 401 };
+const CONTA_DESATIVADA = { type: 'urn:portal-holerite:problema:acesso-desativado', title: 'Acesso desativado', status: 403 };
+const SESSAO_AUSENTE = { type: 'urn:portal-holerite:problema:sem-sessao', title: 'Sem sessão', status: 401 };
 
 // Mesmo CPF e mesma matrícula nas duas empresas (CA15), com senhas diferentes.
 const CPF = '11144477735';
@@ -58,7 +53,7 @@ function parDoCookie(setCookie: string | undefined): string {
 }
 
 function entrarFuncionario(empresa: EmpresaDeTeste, identificador: string, senha: string) {
-  return api().post('/api/sessao/funcionario').set('Host', host(empresa)).send({ identificador, senha });
+  return api().post('/api/sessao').set('Host', host(empresa)).send({ identificador, senha });
 }
 
 beforeAll(async () => {
@@ -84,14 +79,37 @@ afterAll(async () => {
 });
 
 describe('empresa pelo endereço', () => {
-  it('GET /api/contexto devolve subdomínio e nome da empresa do endereço', async () => {
-    await api().get('/api/contexto').set('Host', host(x)).expect(200, { subdominio: x.subdominio, nome: 'Empresa X (teste)' });
+  it('GET /api/contexto devolve subdomínio, nome e logoUrl nulo (sem logo até a T25)', async () => {
+    await api().get('/api/contexto').set('Host', host(x)).expect(200, { subdominio: x.subdominio, nome: 'Empresa X (teste)', logoUrl: null });
+  });
+
+  it('GET /api/manifest.webmanifest traz o nome da empresa do endereço, sem cache', async () => {
+    const resposta = await api().get('/api/manifest.webmanifest').set('Host', host(x)).expect(200);
+    expect(resposta.headers['content-type']).toContain('application/manifest+json');
+    expect(resposta.headers['cache-control']).toBe('no-cache');
+    expect(JSON.parse(resposta.text)).toEqual({
+      name: 'Empresa X (teste)',
+      short_name: 'Empresa X (t',
+      lang: 'pt-BR',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      background_color: '#F4F5F7',
+      theme_color: '#FFFFFF',
+      icons: [
+        { src: '/icones/icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      ],
+    });
+    // X tenta Y: cada endereço tem o seu nome.
+    expect(JSON.parse((await api().get('/api/manifest.webmanifest').set('Host', host(y)).expect(200)).text).name).toBe('Empresa Y (teste)');
   });
 
   it('(a) empresa inexistente recebe o mesmo 404 de um endereço inválido, em toda rota (G-02)', async () => {
     for (const [metodo, caminho] of [
       ['get', '/api/contexto'],
-      ['post', '/api/sessao/funcionario'],
+      ['post', '/api/sessao'],
+      ['get', '/api/manifest.webmanifest'],
       ['get', '/api/sessao'],
       ['delete', '/api/sessao'],
     ] as const) {
@@ -109,7 +127,7 @@ describe('empresa pelo endereço', () => {
       for (const pedido of [
         api().get('/api/contexto').set('Host', host(x)),
         api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookie),
-        api().post('/api/sessao/funcionario').set('Host', host(x)).send({ identificador: CPF, senha: SENHA_X }),
+        api().post('/api/sessao').set('Host', host(x)).send({ identificador: CPF, senha: SENHA_X }),
       ]) {
         const resposta = await pedido.expect(403);
         expect(corpo(resposta)).toEqual(EMPRESA_SUSPENSA);
@@ -119,7 +137,7 @@ describe('empresa pelo endereço', () => {
     } finally {
       await apoio.situacaoDaEmpresa(x.id, 'ativa');
     }
-    await api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookie).expect(200, { tipo: 'funcionario', nome: 'Ana Teste' });
+    await api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookie).expect(200, { perfil: 'funcionario' });
   });
 
   it('(c) trust proxy confia só no proxy local, e X-Forwarded-Host não troca a empresa', async () => {
@@ -132,14 +150,14 @@ describe('empresa pelo endereço', () => {
       .set('Host', host(x))
       .set('X-Forwarded-Host', host(y))
       .set('X-Forwarded-Proto', 'https')
-      .expect(200, { subdominio: x.subdominio, nome: 'Empresa X (teste)' });
+      .expect(200, { subdominio: x.subdominio, nome: 'Empresa X (teste)', logoUrl: null });
   });
 });
 
 describe('entrar como funcionário (F-02)', () => {
   it('CPF com pontuação e senha certas abrem a sessão, com o cookie __Host- seguro', async () => {
     const resposta = await entrarFuncionario(x, '111.444.777-35', SENHA_X).expect(200);
-    expect(corpo(resposta)).toEqual({ tipo: 'funcionario', nome: 'Ana Teste' });
+    expect(corpo(resposta)).toEqual({ perfil: 'funcionario' });
     const cookie = cookieDeSessao(resposta) as string;
     expect(cookie).toMatch(/^__Host-sessao=[A-Za-z0-9_-]{43};/);
     expect(cookie).toMatch(/; HttpOnly/);
@@ -150,7 +168,7 @@ describe('entrar como funcionário (F-02)', () => {
   });
 
   it('a matrícula também serve de identificador', async () => {
-    await entrarFuncionario(x, ' 1001 ', SENHA_X).expect(200, { tipo: 'funcionario', nome: 'Ana Teste' });
+    await entrarFuncionario(x, ' 1001 ', SENHA_X).expect(200, { perfil: 'funcionario' });
   });
 
   it('senha errada, conta inexistente e conta sem primeiro acesso dão a mesma resposta (CA5)', async () => {
@@ -167,16 +185,18 @@ describe('entrar como funcionário (F-02)', () => {
   });
 
   it('campos vazios dizem qual campo falta; corpo que não é JSON é recusado', async () => {
-    const vazio = await api().post('/api/sessao/funcionario').set('Host', host(x)).send({ identificador: ' ' }).expect(400);
+    const vazio = await api().post('/api/sessao').set('Host', host(x)).send({ identificador: ' ' }).expect(400);
     expect(corpo(vazio)).toMatchObject({
-      codigo: 'dados_invalidos',
+      type: 'about:blank',
+      title: 'Requisição inválida',
+      status: 400,
       campos: [
         { campo: 'identificador', mensagem: 'Informe seu CPF ou sua matrícula.' },
         { campo: 'senha', mensagem: 'Informe sua senha.' },
       ],
     });
     await api()
-      .post('/api/sessao/funcionario')
+      .post('/api/sessao')
       .set('Host', host(x))
       .type('form')
       .send(`identificador=${CPF}&senha=${SENHA_X}`)
@@ -213,15 +233,15 @@ describe('CA8: funcionário desativado não entra', () => {
 
 describe('CA15: o mesmo CPF em X e Y são contas independentes', () => {
   it('cada empresa aceita só a própria senha', async () => {
-    await entrarFuncionario(x, CPF, SENHA_X).expect(200, { tipo: 'funcionario', nome: 'Ana Teste' });
-    await entrarFuncionario(y, CPF, SENHA_Y).expect(200, { tipo: 'funcionario', nome: 'Bruno Teste' });
+    await entrarFuncionario(x, CPF, SENHA_X).expect(200, { perfil: 'funcionario' });
+    await entrarFuncionario(y, CPF, SENHA_Y).expect(200, { perfil: 'funcionario' });
     expect(corpo(await entrarFuncionario(x, CPF, SENHA_Y).expect(401))).toEqual(CREDENCIAIS_INVALIDAS);
     expect(corpo(await entrarFuncionario(y, CPF, SENHA_X).expect(401))).toEqual(CREDENCIAIS_INVALIDAS);
   });
 
   it('X tenta Y: o cookie de X não abre sessão no endereço de Y', async () => {
     const cookieX = parDoCookie(cookieDeSessao(await entrarFuncionario(x, CPF, SENHA_X).expect(200)));
-    await api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookieX).expect(200, { tipo: 'funcionario', nome: 'Ana Teste' });
+    await api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookieX).expect(200, { perfil: 'funcionario' });
     const emY = await api().get('/api/sessao').set('Host', host(y)).set('Cookie', cookieX).expect(401);
     expect(corpo(emY)).toEqual(SESSAO_AUSENTE);
     // Sair no endereço de Y com o cookie de X não encerra a sessão de X.
@@ -248,7 +268,7 @@ describe('entrar como RH (R-01)', () => {
       .post('/api/sessao/rh')
       .set('Host', host(x))
       .send({ email: ' RH@X.Exemplo.TEST ', senha: SENHA_X })
-      .expect(200, { tipo: 'rh', nome: 'Rita RH Teste' });
+      .expect(200, { perfil: 'rh' });
   });
 
   it('senha errada e e-mail desconhecido dão a mesma resposta', async () => {
@@ -286,7 +306,7 @@ describe('sessão (G-04)', () => {
   it('entrar de novo no mesmo navegador encerra a sessão anterior', async () => {
     const antes = await apoio.contarSessoes(y.id);
     const primeiro = parDoCookie(cookieDeSessao(await entrarFuncionario(y, CPF, SENHA_Y).expect(200)));
-    await api().post('/api/sessao/funcionario').set('Host', host(y)).set('Cookie', primeiro).send({ identificador: CPF, senha: SENHA_Y }).expect(200);
+    await api().post('/api/sessao').set('Host', host(y)).set('Cookie', primeiro).send({ identificador: CPF, senha: SENHA_Y }).expect(200);
     expect(await apoio.contarSessoes(y.id)).toBe(antes + 1);
     await api().get('/api/sessao').set('Host', host(y)).set('Cookie', primeiro).expect(401);
   });

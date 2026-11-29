@@ -1,14 +1,13 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { Banco, EmpresaDoEndereco } from '../banco/index.js';
-import { enviarProblema, type Problema } from '../http/problema.js';
+import { enviarProblema, PREFIXO_DO_PROBLEMA, type Problema } from '../http/problema.js';
 import { ENDERECO_NAO_ENCONTRADO } from './exigir-subdominio.js';
 
 /** G-01 e CA16: o texto, lido em sequência, é exatamente o do critério. */
 export const EMPRESA_SUSPENSA: Problema = {
-  type: 'about:blank',
+  type: `${PREFIXO_DO_PROBLEMA}empresa-suspensa`,
   title: 'Acesso suspenso.',
   status: 403,
-  codigo: 'empresa_suspensa',
   detail: 'Procure o RH da sua empresa.',
 };
 

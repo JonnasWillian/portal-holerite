@@ -4,7 +4,7 @@ import { COOKIE_DE_SESSAO } from '../config/config.js';
 import { empresaDaRequisicao } from '../empresa-pelo-endereco/resolver-empresa.js';
 import { ProblemaHttp } from '../http/problema.js';
 import { lerCookie } from './cookie.js';
-import { CONTA_DESATIVADA, SESSAO_AUSENTE } from './respostas.js';
+import { ACESSO_DESATIVADO, SEM_SESSAO } from './respostas.js';
 import { type Sessao, Sessoes } from './sessoes.js';
 
 /**
@@ -25,7 +25,7 @@ export class SessaoGuard implements CanActivate {
       return true;
     }
     if (token) res.clearCookie(COOKIE_DE_SESSAO.nome, COOKIE_DE_SESSAO.opcoes);
-    throw new ProblemaHttp(resultado.resultado === 'conta_desativada' ? CONTA_DESATIVADA : SESSAO_AUSENTE);
+    throw new ProblemaHttp(resultado.resultado === 'conta_desativada' ? ACESSO_DESATIVADO : SEM_SESSAO);
   }
 }
 
