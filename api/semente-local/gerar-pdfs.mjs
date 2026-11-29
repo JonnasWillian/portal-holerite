@@ -1,17 +1,17 @@
 // Gera os PDFs fictícios da semente local (T4). Uso: node api/semente-local/gerar-pdfs.mjs
 // Dados inventados, sem nenhuma pessoa real. Os arquivos gerados ficam versionados em holerites/.
 import { Buffer } from 'node:buffer';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const pasta = join(dirname(fileURLToPath(import.meta.url)), 'holerites');
 
 const HOLERITES = [
+  { arquivo: 'horizon-2026-11-decimo-terceiro-1.pdf', empresa: 'Horizon', pessoa: 'Ana Exemplo', competencia: '11/2026', tipo: '13º salário - 1ª parcela', bruto: '1.500,00', descontos: '0,00', liquido: '1.500,00' },
   { arquivo: 'horizon-2026-11-mensal.pdf', empresa: 'Horizon', pessoa: 'Ana Exemplo', competencia: '11/2026', tipo: 'Mensal', bruto: '3.000,00', descontos: '450,00', liquido: '2.550,00' },
-  { arquivo: 'horizon-2026-11-decimo-terceiro-1.pdf', empresa: 'Horizon', pessoa: 'Ana Exemplo', competencia: '11/2026', tipo: '13º salário, 1ª parcela', bruto: '1.500,00', descontos: '0,00', liquido: '1.500,00' },
-  { arquivo: 'horizon-2026-10-mensal.pdf', empresa: 'Horizon', pessoa: 'Ana Exemplo', competencia: '10/2026', tipo: 'Mensal', bruto: '3.000,00', descontos: '450,00', liquido: '2.550,00' },
-  { arquivo: 'demo-2026-11-mensal.pdf', empresa: 'Demo', pessoa: 'Bruno Exemplo', competencia: '11/2026', tipo: 'Mensal', bruto: '2.800,00', descontos: '400,00', liquido: '2.400,00' },
+  { arquivo: 'horizon-2025-12-decimo-terceiro-2.pdf', empresa: 'Horizon', pessoa: 'Ana Exemplo', competencia: '12/2025', tipo: '13º salário - 2ª parcela', bruto: '1.500,00', descontos: '225,00', liquido: '1.275,00' },
+  { arquivo: 'demo-2026-10-mensal.pdf', empresa: 'Empresa Demonstração', pessoa: 'Bruno Exemplo', competencia: '10/2026', tipo: 'Mensal', bruto: '2.800,00', descontos: '400,00', liquido: '2.400,00' },
 ];
 
 /** Texto em WinAnsi (latin1), com \, ( e ) escapados. */
@@ -77,4 +77,5 @@ function pdf(h) {
   return Buffer.concat(partes);
 }
 
+mkdirSync(pasta, { recursive: true });
 for (const h of HOLERITES) writeFileSync(join(pasta, h.arquivo), pdf(h));
