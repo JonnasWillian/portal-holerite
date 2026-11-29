@@ -54,10 +54,31 @@ export interface TabelaSessao {
   expira_em: Date;
 }
 
+export interface TabelaDocumento {
+  empresa_id: string;
+  id: Generated<string>;
+  funcionario_id: string;
+  competencia: string;
+  tipo: string;
+  tipo_rotulo: string;
+  sha256: string;
+  tamanho_bytes: number;
+  publicado_em: Date | null;
+  criado_em: Generated<Date>;
+}
+
+export interface TabelaDocumentoArquivo {
+  empresa_id: string;
+  documento_id: string;
+  conteudo: Buffer;
+}
+
 export interface Tabelas {
   empresa: TabelaEmpresa;
   tarefa: TabelaTarefa;
   funcionario: TabelaFuncionario;
   usuario_rh: TabelaUsuarioRh;
   sessao: TabelaSessao;
+  documento: TabelaDocumento;
+  documento_arquivo: TabelaDocumentoArquivo;
 }
