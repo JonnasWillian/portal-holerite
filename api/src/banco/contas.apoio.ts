@@ -29,13 +29,13 @@ export function criarApoioDeContas(urlDono = process.env.DATABASE_URL_DONO as st
 
     async funcionario(
       empresaId: string,
-      dados: { nome: string; cpf: string; matricula: string; senha: string | null; situacao?: 'ativo' | 'desativado' },
+      dados: { nome: string; cpf: string; matricula: string; senha: string | null; situacao?: 'ativo' | 'desativado'; email?: string },
     ): Promise<string> {
       const senha_hash = dados.senha === null ? null : await gerarHashDeSenha(dados.senha);
       return comEmpresa(dono, empresaId, async (trx) => {
         const linha = await trx
           .insertInto('funcionario')
-          .values({ empresa_id: empresaId, nome: dados.nome, cpf: dados.cpf, matricula: dados.matricula, senha_hash, situacao: dados.situacao ?? 'ativo' })
+          .values({ empresa_id: empresaId, nome: dados.nome, cpf: dados.cpf, matricula: dados.matricula, senha_hash, situacao: dados.situacao ?? 'ativo', email: dados.email ?? null })
           .returning('id')
           .executeTakeFirstOrThrow();
         return linha.id;

@@ -94,8 +94,9 @@ paths:
     post:
       summary: Entrar como funcionário (F-02), com CPF ou matrícula e senha
       description: >
-        `identificador` é o CPF (com ou sem pontuação) ou a matrícula, como digitado; o servidor
-        normaliza. A conta procurada é sempre a da empresa do endereço (CA15). Dado errado, conta
+        `identificador` é o CPF (com ou sem pontuação), a matrícula ou o e-mail cadastrado, como
+        digitado; o servidor normaliza. Com `@` é sempre e-mail, sem diferenciar maiúsculas (aprovado
+        em 2026-11-29); o e-mail é único dentro da empresa. A conta procurada é sempre a da empresa do endereço (CA15). Dado errado, conta
         inexistente e conta bloqueada recebem a mesma resposta 401 (CA5). Limite por IP responde
         429 com o mesmo corpo. Conta desativada só recebe 403 `AcessoDesativado` quando a senha
         está correta (CA8, suposição S-3 do design). Em caso de sucesso, grava o cookie
@@ -109,7 +110,7 @@ paths:
               required: [identificador, senha]
               additionalProperties: false
               properties:
-                identificador: { type: string, minLength: 1, maxLength: 64, example: '111.444.777-35' }
+                identificador: { type: string, minLength: 1, maxLength: 254, example: '111.444.777-35' }
                 senha: { type: string, minLength: 1, maxLength: 256 }
       responses:
         '200':

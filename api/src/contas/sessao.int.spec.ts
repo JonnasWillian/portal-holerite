@@ -26,6 +26,7 @@ const SESSAO_AUSENTE = { type: 'urn:portal-holerite:problema:sem-sessao', title:
 const CPF = '11144477735';
 const SENHA_X = 'frase-de-teste-x';
 const SENHA_Y = 'frase-de-teste-y';
+const EMAIL = 'ana.teste@exemplo.test';
 
 let app: INestApplication;
 let apoio: ApoioDeContas;
@@ -60,8 +61,9 @@ beforeAll(async () => {
   apoio = criarApoioDeContas();
   x = await apoio.empresa('t3-x', 'Empresa X (teste)');
   y = await apoio.empresa('t3-y', 'Empresa Y (teste)');
-  funcionarioX = await apoio.funcionario(x.id, { nome: 'Ana Teste', cpf: CPF, matricula: '1001', senha: SENHA_X });
-  await apoio.funcionario(y.id, { nome: 'Bruno Teste', cpf: CPF, matricula: '1001', senha: SENHA_Y });
+  // Mesmo e-mail nas duas empresas, como o mesmo CPF (CA15).
+  funcionarioX = await apoio.funcionario(x.id, { nome: 'Ana Teste', cpf: CPF, matricula: '1001', senha: SENHA_X, email: EMAIL });
+  await apoio.funcionario(y.id, { nome: 'Bruno Teste', cpf: CPF, matricula: '1001', senha: SENHA_Y, email: EMAIL });
   desativadoX = await apoio.funcionario(x.id, { nome: 'Caio Teste', cpf: '22233344405', matricula: '1002', senha: SENHA_X, situacao: 'desativado' });
   await apoio.funcionario(x.id, { nome: 'Dora Teste', cpf: '33344455566', matricula: '1003', senha: null });
   await apoio.rh(x.id, { nome: 'Rita RH Teste', email: 'rh@x.exemplo.test', senha: SENHA_X });
@@ -171,6 +173,27 @@ describe('entrar como funcionário (F-02)', () => {
     await entrarFuncionario(x, ' 1001 ', SENHA_X).expect(200, { perfil: 'funcionario' });
   });
 
+  it('o e-mail cadastrado também serve, sem diferenciar maiúsculas', async () => {
+    for (const email of [EMAIL, ' Ana.Teste@EXEMPLO.test ', EMAIL.toUpperCase()]) {
+      const resposta = await entrarFuncionario(x, email, SENHA_X);
+      expect({ email, status: resposta.status, corpo: corpo(resposta) }).toEqual({ email, status: 200, corpo: { perfil: 'funcionario' } });
+      expect(cookieDeSessao(resposta)).toMatch(/^__Host-sessao=/);
+    }
+  });
+
+  it('e-mail desconhecido, e-mail com senha errada e e-mail de conta sem e-mail dão a mesma resposta (CA5)', async () => {
+    const respostas = await Promise.all([
+      entrarFuncionario(x, 'ninguem@exemplo.test', SENHA_X),
+      entrarFuncionario(x, EMAIL, 'senha-errada-123'),
+      entrarFuncionario(x, 'caio@exemplo.test', SENHA_X),
+    ]);
+    for (const r of respostas) {
+      expect(r.status).toBe(401);
+      expect(corpo(r)).toEqual(CREDENCIAIS_INVALIDAS);
+      expect(cookieDeSessao(r)).toBeUndefined();
+    }
+  });
+
   it('senha errada, conta inexistente e conta sem primeiro acesso dão a mesma resposta (CA5)', async () => {
     const respostas = await Promise.all([
       entrarFuncionario(x, CPF, 'senha-errada-123'),
@@ -247,6 +270,15 @@ describe('CA15: o mesmo CPF em X e Y são contas independentes', () => {
     // Sair no endereço de Y com o cookie de X não encerra a sessão de X.
     await api().delete('/api/sessao').set('Host', host(y)).set('Cookie', cookieX).expect(204);
     await api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookieX).expect(200);
+  });
+
+  it('X tenta Y com o mesmo e-mail: cada empresa aceita só a própria senha, e a sessão não cruza', async () => {
+    expect(corpo(await entrarFuncionario(y, EMAIL, SENHA_X).expect(401))).toEqual(CREDENCIAIS_INVALIDAS);
+    expect(corpo(await entrarFuncionario(x, EMAIL, SENHA_Y).expect(401))).toEqual(CREDENCIAIS_INVALIDAS);
+    const cookieX = parDoCookie(cookieDeSessao(await entrarFuncionario(x, EMAIL.toUpperCase(), SENHA_X).expect(200)));
+    await entrarFuncionario(y, EMAIL, SENHA_Y).expect(200, { perfil: 'funcionario' });
+    expect(corpo(await api().get('/api/sessao').set('Host', host(y)).set('Cookie', cookieX).expect(401))).toEqual(SESSAO_AUSENTE);
+    await api().get('/api/sessao').set('Host', host(x)).set('Cookie', cookieX).expect(200, { perfil: 'funcionario' });
   });
 
   it('trocar a senha em X não altera a de Y', async () => {

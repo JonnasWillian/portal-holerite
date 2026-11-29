@@ -70,6 +70,25 @@ describe('contas e sessões: X tenta Y no banco (papel app)', () => {
     expect(await apoio.contarSessoes(y.id)).toBe(1);
   });
 
+  it('e-mail do funcionário: único dentro da empresa, livre entre empresas, sempre em minúsculas', async () => {
+    await apoio.funcionario(x.id, { nome: 'Eva Teste', cpf: '55566677788', matricula: '2001', senha: null, email: 'eva@exemplo.test' });
+    // O mesmo e-mail em outra empresa é outra conta (CA15).
+    await apoio.funcionario(y.id, { nome: 'Eva Y Teste', cpf: '55566677788', matricula: '2001', senha: null, email: 'eva@exemplo.test' });
+    await expect(
+      apoio.funcionario(x.id, { nome: 'Outra Teste', cpf: '66677788899', matricula: '2002', senha: null, email: 'eva@exemplo.test' }),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      apoio.funcionario(x.id, { nome: 'Maiúscula Teste', cpf: '77788899900', matricula: '2003', senha: null, email: 'Eva@Exemplo.test' }),
+    ).rejects.toMatchObject({ code: '23514' });
+    // A matrícula não aceita @: com @, o identificador é sempre e-mail.
+    await expect(
+      apoio.funcionario(x.id, { nome: 'Arroba Teste', cpf: '88899900011', matricula: 'a@b', senha: null }),
+    ).rejects.toMatchObject({ code: '23514' });
+    // Sob X, o e-mail de Y não aparece.
+    const deX = await comEmpresa(app, x.id, (trx) => trx.selectFrom('funcionario').select('empresa_id').where('email', '=', 'eva@exemplo.test').execute());
+    expect(deX).toEqual([{ empresa_id: x.id }]);
+  });
+
   it('o app não altera contas: sem UPDATE nem DELETE em funcionario e usuario_rh', async () => {
     for (const comando of [
       sql`update funcionario set situacao = 'desativado'`,

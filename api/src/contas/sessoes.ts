@@ -49,14 +49,22 @@ export class Sessoes {
     const id = normalizarIdentificador(identificador);
     return this.banco.comEmpresa(empresaId, async (trx) => {
       let conta: Conta | undefined;
-      if (id) {
+      if (id?.email) {
+        // E-mail é único dentro da empresa: no máximo uma conta.
+        conta = await trx
+          .selectFrom('funcionario')
+          .select(['id', 'nome', 'senha_hash', 'situacao'])
+          .where('email', '=', id.email)
+          .executeTakeFirst();
+      } else if (id) {
+        const { cpf, matricula } = id;
         const candidatas = await trx
           .selectFrom('funcionario')
           .select(['id', 'nome', 'senha_hash', 'situacao', 'cpf'])
-          .where((eb) => (id.cpf ? eb.or([eb('cpf', '=', id.cpf), eb('matricula', '=', id.matricula)]) : eb('matricula', '=', id.matricula)))
+          .where((eb) => (cpf ? eb.or([eb('cpf', '=', cpf), eb('matricula', '=', matricula)]) : eb('matricula', '=', matricula)))
           .execute();
         // Se o texto casar com o CPF de uma conta e a matrícula de outra, vale o CPF.
-        conta = candidatas.find((c) => c.cpf === id.cpf) ?? candidatas[0];
+        conta = candidatas.find((c) => c.cpf === cpf) ?? candidatas[0];
       }
       return this.concluirEntrada(trx, empresaId, 'funcionario', conta, senha);
     });
