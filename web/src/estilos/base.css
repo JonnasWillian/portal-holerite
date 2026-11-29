@@ -1,0 +1,614 @@
+/* Estilos da interface do funcionário (T6), sobre as variáveis do Design (variaveis.css).
+ * Celular primeiro: pequena < 600px (referência 360px, funciona em 320px), média 600–1023px,
+ * grande >= 1024px (design 5.3). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--fonte-base);
+  font-size: var(--texto-base);
+  line-height: var(--altura-linha-texto);
+  color: var(--cor-texto);
+  background: var(--cor-fundo-pagina);
+}
+
+#raiz {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--titulo-pagina);
+  line-height: var(--altura-linha-titulo);
+  font-weight: var(--peso-destaque);
+  margin-bottom: var(--espaco-4);
+}
+
+h2 {
+  font-size: var(--titulo-secao);
+  line-height: var(--altura-linha-titulo);
+  font-weight: var(--peso-destaque);
+  margin: var(--espaco-6) 0 var(--espaco-3);
+}
+
+h1:focus,
+main:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: var(--foco);
+  outline-offset: var(--foco-afastamento);
+}
+
+.vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pular para o conteúdo: visível ao receber foco (design 6.0). */
+.pular {
+  position: absolute;
+  left: var(--espaco-2);
+  top: -100px;
+  z-index: 10;
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-fundo);
+  color: var(--cor-link);
+  font-weight: var(--peso-destaque);
+  border-radius: var(--raio-controle);
+}
+
+.pular:focus {
+  top: var(--espaco-2);
+}
+
+/* Cabeçalho (design 6.0): não fixo, 56px (64px na grande), área do logo à esquerda. */
+.cabecalho {
+  background: var(--cor-fundo);
+  border-bottom: var(--borda-sutil);
+}
+
+.cabecalho__interno {
+  min-height: var(--altura-cabecalho);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  padding: 0 var(--margem-pagina-pequena);
+}
+
+.logo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.logo__imagem {
+  display: block;
+  max-height: var(--logo-altura-max);
+  max-width: var(--logo-largura-max);
+  object-fit: contain;
+  object-position: left center;
+}
+
+.logo__nome {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--texto-destaque);
+  font-weight: var(--peso-destaque);
+}
+
+/* Faixa G-05: abaixo do cabeçalho, não fixa. */
+.faixa-conexao:not(:empty) {
+  padding: var(--espaco-4) var(--margem-pagina-pequena) 0;
+}
+
+.faixa-conexao .aviso {
+  max-width: var(--largura-leitura);
+  margin: 0 auto;
+}
+
+/* Conteúdo: coluna única de até 640px (design 5.2). */
+.conteudo {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--largura-leitura) + 2 * var(--margem-pagina-pequena));
+  margin: 0 auto;
+  padding: var(--espaco-6) var(--margem-pagina-pequena);
+}
+
+.rodape {
+  width: 100%;
+  max-width: calc(var(--largura-leitura) + 2 * var(--margem-pagina-pequena));
+  margin: 0 auto;
+  padding: var(--espaco-4) var(--margem-pagina-pequena) var(--espaco-6);
+  font-size: var(--texto-pequeno);
+  color: var(--cor-texto-secundario);
+}
+
+.rodape .botao-texto {
+  font-size: var(--texto-base);
+}
+
+.sobretitulo {
+  font-size: var(--texto-pequeno);
+  color: var(--cor-texto-secundario);
+  margin-bottom: var(--espaco-1);
+}
+
+/* Botões (design 5.4): 48px de altura, uma ação principal por tela. */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-2);
+  min-height: var(--altura-controle);
+  min-width: var(--alvo-minimo);
+  padding: var(--espaco-2) var(--espaco-6);
+  border: 1px solid transparent;
+  border-radius: var(--raio-controle);
+  font: inherit;
+  font-weight: var(--peso-destaque);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botao--principal {
+  background: var(--cor-acao-principal);
+  color: var(--cor-acao-texto);
+}
+
+.botao--principal:hover,
+.botao--principal:active {
+  background: var(--cor-acao-principal-sobre);
+}
+
+.botao--secundario {
+  background: var(--cor-fundo);
+  color: var(--cor-acao-principal);
+  border-color: var(--cor-acao-principal);
+}
+
+.botao--secundario:hover,
+.botao--secundario:active {
+  background: var(--cor-fundo-info);
+}
+
+.botao--largo {
+  width: 100%;
+}
+
+.botao[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.botao-texto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--alvo-minimo);
+  min-width: var(--alvo-minimo);
+  padding: var(--espaco-3) var(--espaco-2);
+  margin-left: calc(-1 * var(--espaco-2));
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: none;
+  color: var(--cor-link);
+  font: inherit;
+  font-weight: var(--peso-destaque);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.botao-texto:hover {
+  text-decoration-thickness: 2px;
+}
+
+.botao-texto--sair {
+  flex: none;
+  margin: 0 calc(-1 * var(--espaco-3)) 0 0;
+  padding: var(--espaco-3);
+}
+
+.linha-acao {
+  margin: calc(-1 * var(--espaco-2)) 0 var(--espaco-4);
+}
+
+.girando {
+  flex: none;
+  animation: girar 1s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation: none;
+  }
+}
+
+/* Campos (design 5.4). */
+.campo {
+  margin-bottom: var(--espaco-4);
+}
+
+.campo__rotulo {
+  display: block;
+  font-weight: var(--peso-destaque);
+  margin-bottom: var(--espaco-1);
+}
+
+.campo__entrada {
+  width: 100%;
+  min-height: var(--altura-controle);
+  padding: 0 var(--espaco-3);
+  border: var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+}
+
+.campo__entrada:focus-visible {
+  border: 2px solid var(--cor-foco);
+  padding: 0 calc(var(--espaco-3) - 1px);
+}
+
+.campo__entrada[aria-invalid='true'] {
+  border: 2px solid var(--cor-erro);
+  padding: 0 calc(var(--espaco-3) - 1px);
+}
+
+.campo__erro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espaco-1);
+  margin-top: var(--espaco-1);
+  color: var(--cor-erro);
+  font-size: var(--texto-pequeno);
+}
+
+.campo__erro .icone {
+  flex: none;
+  margin-top: 2px;
+}
+
+.campo-senha {
+  position: relative;
+}
+
+.campo-senha .campo__entrada {
+  padding-right: 96px;
+}
+
+.campo-senha__botao {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 88px;
+  height: var(--altura-controle);
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: none;
+  color: var(--cor-link);
+  font: inherit;
+  font-weight: var(--peso-destaque);
+  cursor: pointer;
+}
+
+/* Divisória "Primeiro acesso?" */
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  margin: var(--espaco-6) 0 var(--espaco-3);
+  font-size: var(--texto-pequeno);
+  color: var(--cor-texto-secundario);
+}
+
+.divisor::before,
+.divisor::after {
+  content: '';
+  flex: 1;
+  border-top: var(--borda-sutil);
+}
+
+/* Avisos (design 5.4). */
+.aviso {
+  display: flex;
+  gap: var(--espaco-3);
+  padding: var(--espaco-4);
+  margin-bottom: var(--espaco-4);
+  border-left: 4px solid;
+  border-radius: var(--raio-controle);
+}
+
+.aviso:focus {
+  outline: var(--foco);
+  outline-offset: var(--foco-afastamento);
+}
+
+.aviso__icone {
+  flex: none;
+  margin-top: 2px;
+}
+
+.aviso__titulo {
+  font-weight: var(--peso-destaque);
+}
+
+.aviso__titulo + .aviso__texto {
+  margin-top: var(--espaco-1);
+}
+
+.aviso--erro {
+  background: var(--cor-fundo-erro);
+  border-color: var(--cor-erro);
+}
+
+.aviso--erro .aviso__icone {
+  color: var(--cor-erro);
+}
+
+.aviso--sucesso {
+  background: var(--cor-fundo-sucesso);
+  border-color: var(--cor-sucesso);
+}
+
+.aviso--sucesso .aviso__icone {
+  color: var(--cor-sucesso);
+}
+
+.aviso--alerta {
+  background: var(--cor-fundo-alerta);
+  border-color: var(--cor-alerta);
+}
+
+.aviso--alerta .aviso__icone {
+  color: var(--cor-alerta);
+}
+
+.aviso--informacao {
+  background: var(--cor-fundo-info);
+  border-color: var(--cor-info);
+}
+
+.aviso--informacao .aviso__icone {
+  color: var(--cor-info);
+}
+
+/* F-10: cartões de holerite (design 5.4). */
+.lista-holerites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espaco-3);
+}
+
+.cartao-holerite {
+  background: var(--cor-fundo);
+  border: var(--borda-sutil);
+  border-radius: var(--raio-cartao);
+  padding: var(--espaco-4);
+}
+
+.cartao-holerite__competencia {
+  font-size: var(--texto-destaque);
+  font-weight: var(--peso-destaque);
+  line-height: 1.75rem;
+}
+
+.cartao-holerite__tipo {
+  font-size: var(--texto-pequeno);
+  color: var(--cor-texto-secundario);
+}
+
+.cartao-holerite__acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-3);
+}
+
+.cartao-holerite__acoes .botao {
+  padding-left: var(--espaco-2);
+  padding-right: var(--espaco-2);
+}
+
+.cartao-holerite__erro {
+  margin-top: var(--espaco-3);
+}
+
+.cartao-holerite__erro .aviso {
+  margin-bottom: 0;
+}
+
+.esqueleto {
+  display: block;
+  border-radius: var(--raio-controle);
+  background: var(--cor-fundo-desabilitado);
+}
+
+.esqueleto--titulo {
+  width: 60%;
+  height: 1.25rem;
+}
+
+.esqueleto--linha {
+  width: 35%;
+  height: 0.875rem;
+  margin-top: var(--espaco-2);
+}
+
+.esqueleto--acoes {
+  height: var(--altura-controle);
+  margin-top: var(--espaco-3);
+}
+
+/* F-10 vazio (CA9). */
+.vazio {
+  text-align: center;
+  padding: var(--espaco-12) var(--espaco-4);
+}
+
+.vazio__icone {
+  color: var(--cor-texto-secundario);
+}
+
+.vazio__titulo {
+  font-size: var(--texto-destaque);
+  font-weight: var(--peso-destaque);
+  margin: var(--espaco-4) 0 var(--espaco-2);
+}
+
+.vazio__texto {
+  color: var(--cor-texto-secundario);
+}
+
+/* Páginas de estado (design 5.4). */
+.tela-estado {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--cor-fundo);
+}
+
+.pagina-estado {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--espaco-8) var(--espaco-6);
+  text-align: center;
+}
+
+.conteudo .pagina-estado {
+  padding: var(--espaco-8) 0;
+}
+
+.pagina-estado__icone {
+  display: block;
+  margin: 0 auto var(--espaco-4);
+  color: var(--cor-texto-secundario);
+}
+
+.pagina-estado__titulo {
+  margin-bottom: var(--espaco-2);
+}
+
+.pagina-estado__texto {
+  margin-bottom: var(--espaco-6);
+}
+
+.carregando-inicial {
+  text-align: center;
+  color: var(--cor-texto-secundario);
+}
+
+/* Média: margens maiores; F-02 em cartão de até 440px; ações do cartão à direita. */
+@media (min-width: 600px) {
+  .cabecalho__interno,
+  .faixa-conexao:not(:empty) {
+    padding-left: var(--margem-pagina-media);
+    padding-right: var(--margem-pagina-media);
+  }
+
+  .conteudo,
+  .rodape {
+    max-width: calc(var(--largura-leitura) + 2 * var(--margem-pagina-media));
+    padding-left: var(--margem-pagina-media);
+    padding-right: var(--margem-pagina-media);
+  }
+
+  .formulario-cartao {
+    max-width: 27.5rem;
+    margin: 0 auto;
+    padding: var(--espaco-8) var(--espaco-6);
+    background: var(--cor-fundo);
+    border: var(--borda-sutil);
+    border-radius: var(--raio-cartao);
+  }
+
+  .cartao-holerite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-3);
+  }
+
+  .cartao-holerite__acoes {
+    margin-top: 0;
+    grid-template-columns: auto auto;
+  }
+
+  .cartao-holerite__acoes .botao {
+    padding-left: var(--espaco-6);
+    padding-right: var(--espaco-6);
+  }
+
+  .cartao-holerite__erro {
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+}
+
+/* Grande: cabeçalho de 64px, logo até 40 x 200px, H1 de 28px. */
+@media (min-width: 1024px) {
+  .cabecalho__interno {
+    min-height: 4rem;
+    padding-left: var(--margem-pagina-grande);
+    padding-right: var(--margem-pagina-grande);
+  }
+
+  .logo__imagem {
+    max-height: 2.5rem;
+    max-width: 12.5rem;
+  }
+
+  h1 {
+    font-size: var(--titulo-pagina-grande);
+  }
+}
