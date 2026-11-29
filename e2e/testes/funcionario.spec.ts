@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Download } from '@playwright/test';
 import {
+  API_SIMULADA,
   CPF_FICTICIO,
   endereco,
   entrar,
@@ -12,11 +13,13 @@ import {
 } from './apoio';
 
 // T6: F-02 Entrar e F-10 Meus holerites, em 360 px, nas duas empresas fictícias.
+// Logo: só a simulação devolve um logo (fictício) para a horizon. A API real devolve logoUrl null
+// até a T25, e então o cabeçalho mostra o nome em texto (design 6.0), que é o que se confere.
 const EMPRESAS = [
   {
     subdominio: 'horizon',
     nome: 'Horizon',
-    comLogo: true,
+    comLogo: API_SIMULADA,
     senha: SENHA_HORIZON,
     anos: ['2026', '2025'],
     holerites: ['Novembro de 2026, 13º salário – 1ª parcela', 'Novembro de 2026, Mensal', 'Dezembro de 2025, 13º salário – 2ª parcela'],

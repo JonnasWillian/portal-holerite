@@ -3,6 +3,9 @@ import { expect, type Page } from '@playwright/test';
 
 export { CPF_FICTICIO, SENHA_DEMO, SENHA_HORIZON } from '../../web/simulacao-api/dados';
 
+/** Mesmo padrão do playwright.config.ts: simulação, salvo API_SIMULADA=0. */
+export const API_SIMULADA = (process.env.API_SIMULADA ?? '1') === '1';
+
 export const endereco = (subdominio: string, caminho = '/') => `https://${subdominio}.localhost:5173${caminho}`;
 
 /** axe com as regras WCAG 2.0, 2.1 e 2.2 nível A e AA e boas práticas (mesmo critério do Design). */
