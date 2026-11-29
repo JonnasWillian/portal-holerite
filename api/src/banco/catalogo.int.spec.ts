@@ -104,30 +104,46 @@ describe('papéis e catálogo do banco (PostgreSQL real)', () => {
       await sql`grant app to current_user`.execute(db);
       await sql`grant create on schema public to app`.execute(db);
       await sql`alter table t19_do_app owner to app`.execute(db);
+      // DEF-001: o mesmo esquecimento fora do public, com acesso dado ao app.
+      await sql`create schema t19_outro`.execute(db);
+      await sql`create table t19_outro.vaza (empresa_id uuid, cpf text)`.execute(db);
+      await sql`grant usage on schema t19_outro to app`.execute(db);
+      await sql`grant select on t19_outro.vaza to app`.execute(db);
+      // A lista fechada vale por schema: uma "empresa" fora do public não fica de fora da regra.
+      await sql`create table t19_outro.empresa (id uuid primary key)`.execute(db);
+      await sql`create view t19_outro.v as select * from t19_outro.vaza`.execute(db);
+      await sql`create function t19_outro.definer() returns int language sql security definer as 'select 1'`.execute(db);
     });
 
     const achados = problemas.map((p) => `${p.objeto}: ${p.problema}`);
     expect(achados).toEqual(
       expect.arrayContaining([
-        't19_sem_empresa: sem coluna empresa_id uuid',
-        't19_empresa_nula: empresa_id aceita nulo',
-        't19_sem_rls: RLS desativado',
-        't19_sem_rls: RLS não forçado',
-        't19_sem_rls: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
-        't19_sem_forcar: RLS não forçado',
-        't19_sem_politica: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
-        't19_politica_aberta: política permissiva diferente da padrão',
-        't19_fk_sem_empresa: chave estrangeira sem empresa_id: t19_fk_sem_empresa_alvo_id_fkey',
-        't19_admin_le: admin_plataforma tem permissão em tabela de empresa',
-        't19_admin_coluna: admin_plataforma tem permissão em tabela de empresa',
+        'public.t19_sem_empresa: sem coluna empresa_id uuid',
+        'public.t19_empresa_nula: empresa_id aceita nulo',
+        'public.t19_sem_rls: RLS desativado',
+        'public.t19_sem_rls: RLS não forçado',
+        'public.t19_sem_rls: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
+        'public.t19_sem_forcar: RLS não forçado',
+        'public.t19_sem_politica: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
+        'public.t19_politica_aberta: política permissiva diferente da padrão',
+        'public.t19_fk_sem_empresa: chave estrangeira sem empresa_id: t19_fk_sem_empresa_alvo_id_fkey',
+        'public.t19_admin_le: admin_plataforma tem permissão em tabela de empresa',
+        'public.t19_admin_coluna: admin_plataforma tem permissão em tabela de empresa',
         'admin_plataforma: é membro do papel app',
-        't19_view: view sem security_invoker',
-        't19_definer: função SECURITY DEFINER fora da lista revisada',
-        't19_do_app: pertence ao papel app',
+        'public.t19_view: view sem security_invoker',
+        'public.t19_definer: função SECURITY DEFINER fora da lista revisada',
+        'public.t19_do_app: pertence ao papel app',
+        't19_outro.vaza: empresa_id aceita nulo',
+        't19_outro.vaza: RLS desativado',
+        't19_outro.vaza: RLS não forçado',
+        't19_outro.vaza: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
+        't19_outro.empresa: sem coluna empresa_id uuid',
+        't19_outro.v: view sem security_invoker',
+        't19_outro.definer: função SECURITY DEFINER fora da lista revisada',
       ]),
     );
     // A tabela-alvo da FK também não segue a regra; nenhuma tabela certa aparece.
-    expect(achados.filter((a) => a.startsWith('t19_alvo:')).length).toBeGreaterThan(0);
-    expect(new Set(problemas.map((p) => p.objeto)).has('empresa')).toBe(false);
+    expect(achados.filter((a) => a.startsWith('public.t19_alvo:')).length).toBeGreaterThan(0);
+    expect(new Set(problemas.map((p) => p.objeto)).has('public.empresa')).toBe(false);
   });
 });
