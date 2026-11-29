@@ -22,7 +22,42 @@ export interface TabelaTarefa {
   concluida_em: Date | null;
 }
 
+/** Tabelas de empresa (RLS pela empresa da transação). */
+export interface TabelaFuncionario {
+  empresa_id: string;
+  id: Generated<string>;
+  nome: string;
+  cpf: string;
+  matricula: string;
+  senha_hash: string | null;
+  situacao: Generated<'ativo' | 'desativado'>;
+  criado_em: Generated<Date>;
+}
+
+export interface TabelaUsuarioRh {
+  empresa_id: string;
+  id: Generated<string>;
+  nome: string;
+  email: string;
+  senha_hash: string;
+  situacao: Generated<'ativo' | 'desativado'>;
+  criado_em: Generated<Date>;
+}
+
+export interface TabelaSessao {
+  empresa_id: string;
+  token_hash: string;
+  tipo: 'funcionario' | 'rh';
+  funcionario_id: string | null;
+  usuario_rh_id: string | null;
+  criada_em: Generated<Date>;
+  expira_em: Date;
+}
+
 export interface Tabelas {
   empresa: TabelaEmpresa;
   tarefa: TabelaTarefa;
+  funcionario: TabelaFuncionario;
+  usuario_rh: TabelaUsuarioRh;
+  sessao: TabelaSessao;
 }
