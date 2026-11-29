@@ -10,7 +10,8 @@
     "test:unidade": "vitest run --config vitest.unidade.config.ts",
     "test:integracao": "vitest run --config vitest.integracao.config.ts",
     "migrar": "nest build && node dist/banco/migrar.js",
-    "banco:preparar": "nest build && node dist/banco/preparar-banco-local.js"
+    "banco:preparar": "nest build && node dist/banco/preparar-banco-local.js",
+    "banco:semente-local": "nest build && node dist/banco/semente-local.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",

@@ -26,6 +26,7 @@ cp .env.example .env
 npm install
 npm run banco:subir          # PostgreSQL 18 em localhost:55432
 npm run banco:preparar       # papéis dono e app e migrações (lê as variáveis do .env exportadas)
+npm run banco:semente-local  # empresas horizon e demo e contas fictícias (SEMENTE_* do seu .env)
 npm run dev -w api           # API em http://localhost:3000
 npm run dev -w web           # web em https://<empresa>.localhost:5173
 ```
@@ -48,6 +49,22 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
 | `npm run test:e2e` | Sobe API e web e roda o Playwright em `horizon` e `demo` |
 | `npm run migrar -- <up\|down\|latest\|reset\|status>` | Migrações, com `DATABASE_URL_DONO` |
 | `npm run banco:preparar` | Só local e CI: cria o papel `dono`, aplica as migrações e define a senha do `app` |
+| `npm run banco:semente-local` | Só local e CI: empresas `horizon` e `demo`, um funcionário fictício em cada (matrícula `1001`, mesmo CPF de teste) e um RH em `horizon`, com o e-mail e a senha de `SEMENTE_RH_EMAIL` e `SEMENTE_SENHA` |
+
+## Contas e sessão (T3)
+
+- Funcionário entra com CPF ou matrícula; RH entra com e-mail. A conta pertence a uma empresa
+  (ADR-011): o mesmo CPF em duas empresas são duas contas, com senhas independentes (CA15).
+- Senhas com Argon2id nativo do Node (`node:crypto`). O tamanho mínimo fica num único ponto,
+  `SENHA_MINIMA` em `api/src/contas/senha.ts` (8 por enquanto; o P.O. decide entre 8 e 15).
+- Sessão no servidor (tabela `sessao`, com RLS): o cookie `__Host-sessao` leva um token aleatório,
+  e o banco guarda só o hash. Vale 12 horas (`SESSAO_HORAS`). O cookie de uma empresa não acha
+  sessão em outra.
+- Empresa que não existe recebe o mesmo 404 de um endereço inválido; empresa suspensa recebe
+  "Acesso suspenso. Procure o RH da sua empresa." em toda rota (CA16).
+- `PROXY_CONFIAVEL` (padrão `loopback`) define o `trust proxy` do Express.
+- Pendências: bloqueio por tentativas e limite por IP (T13), primeiro acesso (T11), recuperação
+  (T14) e verificação em duas etapas do RH (T15): o RH entra só com e-mail e senha por enquanto.
 
 ## Isolamento entre empresas (T19)
 

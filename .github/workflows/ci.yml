@@ -77,6 +77,12 @@ jobs:
       - run: npm ci
       - name: Banco (papéis dono e app, migrações)
         run: npm run banco:preparar
+      - name: Semente local (empresas horizon e demo, contas fictícias)
+        run: npm run banco:semente-local
+        env:
+          # Valores fictícios, só do CI.
+          SEMENTE_RH_EMAIL: rh@exemplo.test
+          SEMENTE_SENHA: senha-ficticia-do-ci
       - run: npx playwright install --with-deps chromium
       - name: E2E
         run: npm run test:e2e
