@@ -29,6 +29,7 @@ export interface TabelaFuncionario {
   nome: string;
   cpf: string;
   matricula: string;
+  email: string | null;
   senha_hash: string | null;
   situacao: Generated<'ativo' | 'desativado'>;
   criado_em: Generated<Date>;

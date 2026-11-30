@@ -27,12 +27,12 @@ function lerCorpo(req: Request, corpo: unknown, campos: { nome: string; vazio: s
 export class SessaoController {
   constructor(private readonly sessoes: Sessoes) {}
 
-  /** F-02: funcionário entra com CPF ou matrícula (contrato do Front-end, POST /api/sessao). */
+  /** F-02: funcionário entra com CPF, matrícula ou e-mail (contrato do Front-end, POST /api/sessao). */
   @Post()
   @HttpCode(200)
   async entrarFuncionario(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() corpo: unknown): Promise<Sessao> {
     const { identificador, senha } = lerCorpo(req, corpo, [
-      { nome: 'identificador', vazio: 'Informe seu CPF ou sua matrícula.' },
+      { nome: 'identificador', vazio: 'Informe seu CPF, sua matrícula ou seu e-mail.' },
       { nome: 'senha', vazio: 'Informe sua senha.' },
     ]);
     return this.abrir(req, res, await this.sessoes.entrarFuncionario(empresaDaRequisicao(res).id, identificador, senha));

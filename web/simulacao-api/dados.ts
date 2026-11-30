@@ -26,6 +26,8 @@ export interface ContaSimulada {
   subdominio: string;
   matricula: string;
   cpf: string;
+  /** E-mail para entrar (T3c); só a 1001 da horizon tem, como na semente local. */
+  email: string | null;
   senha: string;
   desativada: boolean;
   holerites: HoleriteSimulado[];
@@ -55,12 +57,16 @@ export const SENHA_DEMO = 'senha-ficticia-demo';
 /** O mesmo CPF e a mesma matrícula nas duas empresas, com senhas diferentes (CA15). */
 export const CPF_FICTICIO = '111.444.777-35';
 
+/** E-mail fictício da 1001 da horizon: o mesmo SEMENTE_RH_EMAIL que o CI usa na semente local. */
+export const EMAIL_FICTICIO = 'rh@exemplo.test';
+
 export const CONTAS: readonly ContaSimulada[] = [
   {
     id: 'c-horizon-1001',
     subdominio: 'horizon',
     matricula: '1001',
     cpf: '11144477735',
+    email: EMAIL_FICTICIO,
     senha: SENHA_HORIZON,
     desativada: false,
     holerites: [
@@ -74,6 +80,7 @@ export const CONTAS: readonly ContaSimulada[] = [
     subdominio: 'horizon',
     matricula: '2002',
     cpf: '52998224725',
+    email: null,
     senha: SENHA_HORIZON,
     desativada: true,
     holerites: [],
@@ -83,6 +90,7 @@ export const CONTAS: readonly ContaSimulada[] = [
     subdominio: 'horizon',
     matricula: '3003',
     cpf: '39053344705',
+    email: null,
     senha: SENHA_HORIZON,
     desativada: false,
     holerites: [],
@@ -92,6 +100,7 @@ export const CONTAS: readonly ContaSimulada[] = [
     subdominio: 'demo',
     matricula: '1001',
     cpf: '11144477735',
+    email: null,
     senha: SENHA_DEMO,
     desativada: false,
     holerites: [

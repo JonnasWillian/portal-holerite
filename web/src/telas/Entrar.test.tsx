@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 function preencher(identificador: string, senha: string) {
-  fireEvent.change(screen.getByLabelText('CPF ou matrícula'), { target: { value: identificador } });
+  fireEvent.change(screen.getByLabelText('CPF, matrícula ou e-mail'), { target: { value: identificador } });
   fireEvent.change(screen.getByLabelText('Senha'), { target: { value: senha } });
 }
 
@@ -22,7 +22,15 @@ describe('F-02 Entrar', () => {
     renderizarCom(aplicacaoFalsa(), <Entrar aviso={null} />);
     expect(screen.getByText('Holerites da Horizon')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeTruthy();
-    expect(screen.getByLabelText('CPF ou matrícula').getAttribute('autocomplete')).toBe('username');
+    const campo = screen.getByLabelText('CPF, matrícula ou e-mail');
+    // Campo de F-02 com e-mail (T3c): texto, sem corretor e com o limite do contrato.
+    expect((campo as HTMLInputElement).type).toBe('text');
+    expect(campo.getAttribute('autocomplete')).toBe('username');
+    expect(campo.getAttribute('inputmode')).toBe('text');
+    expect(campo.getAttribute('autocapitalize')).toBe('none');
+    expect(campo.getAttribute('autocorrect')).toBe('off');
+    expect(campo.getAttribute('spellcheck')).toBe('false');
+    expect(campo.getAttribute('maxlength')).toBe('254');
     expect(screen.getByLabelText('Senha').getAttribute('autocomplete')).toBe('current-password');
     expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toBeTruthy();
     expect(screen.getByText('Primeiro acesso?')).toBeTruthy();
@@ -36,9 +44,9 @@ describe('F-02 Entrar', () => {
     const fetchFalso = simularApi({});
     renderizarCom(aplicacaoFalsa(), <Entrar aviso={null} />);
     enviar();
-    const campo = screen.getByLabelText('CPF ou matrícula');
+    const campo = screen.getByLabelText('CPF, matrícula ou e-mail');
     expect(campo.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(campo.getAttribute('aria-describedby')!)?.textContent).toBe('Informe seu CPF ou sua matrícula.');
+    expect(document.getElementById(campo.getAttribute('aria-describedby')!)?.textContent).toBe('Informe seu CPF, sua matrícula ou seu e-mail.');
     expect(screen.getByText('Informe sua senha.')).toBeTruthy();
     expect(document.activeElement).toBe(campo);
     expect(fetchFalso).not.toHaveBeenCalled();
@@ -51,10 +59,10 @@ describe('F-02 Entrar', () => {
     enviar();
     const aviso = await screen.findByRole('alert');
     expect(aviso.textContent).toContain('Não foi possível entrar.');
-    expect(aviso.textContent).toContain('Confira o CPF ou a matrícula e a senha.');
+    expect(aviso.textContent).toContain('Confira a senha e o CPF, a matrícula ou o e-mail que você digitou.');
     // O aviso recebe o foco num useEffect, que pode rodar depois de o aviso aparecer.
     await waitFor(() => expect(document.activeElement).toBe(aviso));
-    expect((screen.getByLabelText('CPF ou matrícula') as HTMLInputElement).value).toBe('111.444.777-35');
+    expect((screen.getByLabelText('CPF, matrícula ou e-mail') as HTMLInputElement).value).toBe('111.444.777-35');
     expect((screen.getByLabelText('Senha') as HTMLInputElement).value).toBe('');
   });
 

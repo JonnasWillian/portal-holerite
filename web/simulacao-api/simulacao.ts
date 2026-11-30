@@ -73,14 +73,22 @@ function identificadorValido(corpo: unknown): corpo is { identificador: string; 
   if (typeof corpo !== 'object' || corpo === null) return false;
   const { identificador, senha } = corpo as Record<string, unknown>;
   return (
-    typeof identificador === 'string' && identificador.trim().length > 0 && identificador.length <= 64 &&
+    typeof identificador === 'string' && identificador.trim().length > 0 && identificador.length <= 254 &&
     typeof senha === 'string' && senha.length > 0 && senha.length <= 256
   );
 }
 
-/** CPF com ou sem pontuação, ou matrícula, sempre dentro da empresa do endereço (CA15). */
+/**
+ * CPF com ou sem pontuação, matrícula ou e-mail, sempre dentro da empresa do endereço (CA15).
+ * Como a API (api/src/contas/identificador.ts): com @ é só e-mail, sem diferenciar maiúsculas e
+ * sem espaços nas pontas; sem @, CPF (11 dígitos sem pontuação) ou matrícula como foi digitada.
+ */
 function procurarConta(subdominio: string, identificador: string): ContaSimulada | undefined {
   const texto = identificador.trim();
+  if (texto.includes('@')) {
+    const email = texto.toLowerCase();
+    return CONTAS.find((c) => c.subdominio === subdominio && c.email !== null && c.email === email);
+  }
   const digitos = texto.replace(/[.\-\s]/g, '');
   return CONTAS.find(
     (c) => c.subdominio === subdominio && ((/^\d{11}$/.test(digitos) && c.cpf === digitos) || c.matricula === texto),

@@ -76,15 +76,17 @@ contas: `API_SIMULADA=0 npm run test:e2e`.
 | `npm run test:e2e` | Sobe a web (com a simulação; com `API_SIMULADA=0`, também a API real) e roda o Playwright em 360 px, com axe, em `horizon` e `demo` |
 | `npm run migrar -- <up\|down\|latest\|reset\|status>` | Migrações, com `DATABASE_URL_DONO` |
 | `npm run banco:preparar` | Só local e CI: cria o papel `dono`, aplica as migrações e define a senha do `app` |
-| `npm run banco:semente-local` | Só local e CI: os mesmos casos do E2E da interface. Em `horizon` (senha de `SEMENTE_SENHA`): matrícula `1001` com 3 holerites, `2002` desativada, `3003` sem holerite e um RH com o e-mail de `SEMENTE_RH_EMAIL`. Em `demo` (senha de `SEMENTE_SENHA_DEMO`, ou a de `SEMENTE_SENHA`): matrícula `1001`, com o mesmo CPF de teste, e 1 holerite. `suspensa`: empresa suspensa |
+| `npm run banco:semente-local` | Só local e CI: os mesmos casos do E2E da interface. Em `horizon` (senha de `SEMENTE_SENHA`): matrícula `1001` com 3 holerites, que também entra com o e-mail de `SEMENTE_RH_EMAIL`, `2002` desativada, `3003` sem holerite e um RH com o e-mail de `SEMENTE_RH_EMAIL`. Em `demo` (senha de `SEMENTE_SENHA_DEMO`, ou a de `SEMENTE_SENHA`): matrícula `1001`, com o mesmo CPF de teste, e 1 holerite. `suspensa`: empresa suspensa |
 
 ## Contas e sessão (T3)
 
 - Contrato em `api/openapi.yaml`, o mesmo da interface (T6): `POST /api/sessao` para o funcionário
-  (CPF ou matrícula), `POST /api/sessao/rh` para o RH (e-mail), `GET /api/sessao` (`{perfil}`) e
+  (CPF, matrícula ou e-mail), `POST /api/sessao/rh` para o RH (e-mail), `GET /api/sessao` (`{perfil}`) e
   `DELETE /api/sessao`. Erros na RFC 9457, com `type` `urn:portal-holerite:problema:*`.
   `GET /api/contexto` e `GET /api/manifest.webmanifest` trazem o nome da empresa (logo: T25).
-- Funcionário entra com CPF ou matrícula; RH entra com e-mail. A conta pertence a uma empresa
+- Funcionário entra com CPF, matrícula ou e-mail (aprovado em 2026-11-29); RH entra com e-mail. Com `@`, o
+  identificador é sempre e-mail, sem diferenciar maiúsculas, e a matrícula não aceita `@`. O e-mail
+  do funcionário é opcional e único dentro da empresa. A conta pertence a uma empresa
   (ADR-011): o mesmo CPF em duas empresas são duas contas, com senhas independentes (CA15).
 - Senhas com Argon2id nativo do Node (`node:crypto`). O tamanho mínimo fica num único ponto,
   `SENHA_MINIMA` em `api/src/contas/senha.ts` (8 por enquanto; o P.O. decide entre 8 e 15).
