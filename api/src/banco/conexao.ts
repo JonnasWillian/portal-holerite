@@ -2,10 +2,9 @@
 import { Logger } from '@nestjs/common';
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
+import type { Tabelas } from './tabelas.js';
 
-/** Tabelas tipadas entram com as migrações (T19 em diante). */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface Tabelas {}
+export type { Tabelas };
 
 export function criarKysely(connectionString: string, max = 10): Kysely<Tabelas> {
   const pool = new pg.Pool({ connectionString, max });

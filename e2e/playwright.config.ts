@@ -6,7 +6,7 @@ const ambienteDaApi = {
   NODE_ENV: 'test',
   PORTA: '3000',
   DOMINIO_BASE: 'localhost',
-  DATABASE_URL_APP: process.env.DATABASE_URL_APP ?? 'postgres://postgres:postgres@localhost:55432/portal_holerite',
+  DATABASE_URL_APP: process.env.DATABASE_URL_APP ?? 'postgres://app:app@localhost:55432/portal_holerite',
 };
 
 export default defineConfig({

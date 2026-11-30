@@ -10,8 +10,10 @@ permissions:
 
 env:
   # Mesma versão maior do PostgreSQL em CI, desenvolvimento (docker-compose.yml) e produção.
-  DATABASE_URL_APP: postgres://postgres:postgres@localhost:5432/portal_holerite
-  DATABASE_URL_DONO: postgres://postgres:postgres@localhost:5432/portal_holerite
+  # A aplicação conecta como app (sem BYPASSRLS); as migrações, como dono. Senhas só de CI.
+  DATABASE_URL_APP: postgres://app:app@localhost:5432/portal_holerite
+  DATABASE_URL_DONO: postgres://dono:dono@localhost:5432/portal_holerite
+  DATABASE_URL_SUPERUSUARIO: postgres://postgres:postgres@localhost:5432/portal_holerite
 
 jobs:
   verificar:
@@ -42,7 +44,11 @@ jobs:
         run: npm run typecheck
       - name: Testes de unidade
         run: npm run test:unidade
-      - name: Testes de integração (PostgreSQL)
+      - name: Banco (papéis dono e app, migrações)
+        run: npm run banco:preparar
+      - name: Migrações (down de todas e up de novo)
+        run: npm run migrar -- reset && npm run banco:preparar
+      - name: Testes de integração (PostgreSQL, isolamento entre empresas)
         run: npm run test:integracao
       - name: Build
         run: npm run build
@@ -69,6 +75,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Banco (papéis dono e app, migrações)
+        run: npm run banco:preparar
       # O Playwright fica no workspace e2e (não na raiz): o comando precisa rodar nele.
       - run: npm exec -w e2e -- playwright install --with-deps chromium
       - name: E2E
