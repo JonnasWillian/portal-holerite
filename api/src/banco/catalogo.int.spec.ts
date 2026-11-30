@@ -146,4 +146,32 @@ describe('papéis e catálogo do banco (PostgreSQL real)', () => {
     expect(achados.filter((a) => a.startsWith('public.t19_alvo:')).length).toBeGreaterThan(0);
     expect(new Set(problemas.map((p) => p.objeto)).has('public.empresa')).toBe(false);
   });
+
+  it('(5) DEF-001: tabela, view e função SECURITY DEFINER fora do public não escapam da conferência', async () => {
+    const problemas = await semDeixarRastro(async (db) => {
+      await sql`create schema t19_def001`.execute(db);
+      await sql`create table t19_def001.vaza (empresa_id uuid, cpf text)`.execute(db);
+      await sql`grant usage on schema t19_def001 to app`.execute(db);
+      await sql`grant select on t19_def001.vaza to app`.execute(db);
+      await sql`create view t19_def001.v_vaza as select * from t19_def001.vaza`.execute(db);
+      await sql`create function t19_def001.definer_vaza() returns int language sql security definer as 'select 1'`.execute(db);
+    });
+
+    // Filtra pelo nome sem o schema: o que se prova é que os objetos aparecem, não o formato do nome.
+    const nomes = new Set(['vaza', 'v_vaza', 'definer_vaza']);
+    const achados = problemas
+      .filter((p) => nomes.has(p.objeto.split('.').at(-1) as string))
+      .map((p) => `${p.objeto}: ${p.problema}`)
+      .sort();
+    expect(achados).toEqual(
+      [
+        't19_def001.vaza: empresa_id aceita nulo',
+        't19_def001.vaza: RLS desativado',
+        't19_def001.vaza: RLS não forçado',
+        't19_def001.vaza: sem a política padrão (USING e WITH CHECK pela empresa da transação)',
+        't19_def001.v_vaza: view sem security_invoker',
+        't19_def001.definer_vaza: função SECURITY DEFINER fora da lista revisada',
+      ].sort(),
+    );
+  });
 });
