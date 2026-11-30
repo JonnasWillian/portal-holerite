@@ -8,8 +8,8 @@ para as telas do RH. Toda tela nova segue este arquivo; mudança aqui passa pelo
   essa identidade; não cria marca nova.
 - **Fonte da verdade no código:** `web/src/estilos/variaveis.css`. Se o código e este arquivo
   divergirem, o Design decide qual vale e corrige o outro.
-- **Versão:** 1.1, 30/11/2026. A 1 saiu na A6; a 1.1 registra as variáveis criadas pela T6 no ajuste
-  921f174, confirmadas na revisão de interface da #35.
+- **Versão:** 1.2, 30/11/2026. A 1 saiu na A6; a 1.1 registra as variáveis criadas pela T6 no ajuste
+  921f174 e a 1.2, a `--largura-esqueleto-acoes` do 96ebaed, confirmadas na revisão de interface da #35.
 
 ---
 
@@ -95,6 +95,7 @@ nenhum componente repete os valores de 1024 px.
 | `--largura-botao-senha` | 88 px | botão "Mostrar"/"Ocultar" dentro do campo de senha; o recuo do texto do campo é `calc(var(--largura-botao-senha) + var(--espaco-2))` |
 | `--altura-esqueleto-titulo` | 20 px (1,25rem) | barra de título do esqueleto de carregamento |
 | `--altura-esqueleto-linha` | 14 px (0,875rem) | barra de texto do esqueleto de carregamento |
+| `--largura-esqueleto-acoes` | 224 px (14rem) | bloco dos botões "Abrir" e "Baixar" no esqueleto, a partir de 600 px (88 + 8 + 127 px medidos com a fonte do sistema). Criada na T6 (96ebaed) |
 | `--raio-controle` | 8 px | botão, campo, aviso |
 | `--raio-cartao` | 12 px | cartão, diálogo |
 | `--raio-etiqueta` | 999 px | etiqueta de situação |
