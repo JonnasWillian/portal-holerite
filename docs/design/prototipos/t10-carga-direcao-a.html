@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTÓTIPO · R-04 Carga, direção A – RH – Empresa Exemplo</title>
+<link rel="stylesheet" href="variaveis.css">
+<link rel="stylesheet" href="prototipo.css">
+</head>
+<body>
+<!-- Ícones Lucide (lucide.dev), licença ISC. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-erro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+</svg>
+<p class="marca-prototipo">Protótipo A6 · direção A (recomendada) · dados fictícios</p>
+<header class="cabecalho">
+  <div class="cabecalho__interno">
+    <a class="logo" href="#"><span class="logo__simbolo" aria-hidden="true">E</span>Empresa Exemplo</a>
+    <nav class="nav-rh" aria-label="Área do RH">
+      <a href="#" aria-current="page">Holerites</a>
+      <a href="#">Funcionários</a>
+    </nav>
+    <div class="cabecalho__fim">
+      <span class="cabecalho__usuario">Carla Exemplo</span>
+      <button class="botao-texto botao-menu" aria-expanded="false"><svg class="icone"><use href="#i-menu"/></svg>&nbsp;Menu</button>
+      <button class="botao-texto">Sair</button>
+    </div>
+  </div>
+</header>
+<main class="conteudo-rh" id="conteudo">
+  <div class="linha-titulo">
+    <div>
+      <h1>Carga de Novembro de 2026</h1>
+      <p class="metadados"><span>Enviada em 30/11/2026 às 14:05 por Carla Exemplo</span><span class="sep" aria-hidden="true">·</span><span class="arquivo">holerites-nov-2026.zip</span> <span class="etiqueta etiqueta--alerta">Aguarda conferência</span></p>
+    </div>
+    <button class="botao botao--principal">Publicar 39 holerites</button>
+  </div>
+
+  <ul class="resumo" aria-label="Resumo da carga">
+    <li><a href="#prontos"><span class="resumo__numero">37</span><span class="resumo__rotulo">prontos</span></a></li>
+    <li><a href="#substituicoes"><span class="resumo__numero">2</span><span class="resumo__rotulo">substituem uma versão</span></a></li>
+    <li><a href="#pendencias"><span class="resumo__numero">3 <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg></span><span class="resumo__rotulo">pendências</span></a></li>
+    <li><a href="#recusados"><span class="resumo__numero">1 <svg class="icone" aria-hidden="true" style="color:var(--cor-erro)"><use href="#i-erro"/></svg></span><span class="resumo__rotulo">recusado</span></a></li>
+  </ul>
+
+  <div class="aviso aviso--alerta" role="status">
+    <svg class="icone"><use href="#i-alerta"/></svg>
+    <p>3 pendências e 1 recusado não serão publicados. Você pode publicar os outros 39 agora e enviar os que faltam numa nova carga.</p>
+  </div>
+
+  <section class="secao" id="pendencias" aria-labelledby="t-pend">
+    <h2 id="t-pend">Pendências (3)</h2>
+    <table class="tabela">
+      <caption class="vh">Pendências da carga</caption>
+      <thead><tr><th scope="col" class="num">Linha</th><th scope="col">Matrícula</th><th scope="col">CPF</th><th scope="col">Motivo</th><th scope="col">Como resolver</th></tr></thead>
+      <tbody>
+        <tr><td class="num">12</td><td>4410</td><td class="cpf">***.444.777-**</td><td>Funcionário não encontrado nesta empresa</td><td>Cadastre o funcionário em <a href="#">Funcionários</a> e envie estes holerites numa nova carga.</td></tr>
+        <tr><td class="num">27</td><td>3017</td><td class="cpf">***.181.920-**</td><td>Matrícula e CPF não batem</td><td>Confira a matrícula e o CPF no índice e envie de novo.</td></tr>
+        <tr><td class="num">33</td><td>5120</td><td class="cpf">***.020.310-**</td><td>PDF citado no índice não está no ZIP</td><td>Inclua o arquivo no ZIP e envie de novo.</td></tr>
+      </tbody>
+    </table>
+    <ul class="cartoes">
+      <li><p class="principal">Matrícula 4410 · linha 12</p><p class="apoio">CPF ***.444.777-**</p><p>Funcionário não encontrado nesta empresa</p><p class="resolver apoio">Cadastre o funcionário em <a href="#">Funcionários</a> e envie estes holerites numa nova carga.</p></li>
+      <li><p class="principal">Matrícula 3017 · linha 27</p><p class="apoio">CPF ***.181.920-**</p><p>Matrícula e CPF não batem</p><p class="resolver apoio">Confira a matrícula e o CPF no índice e envie de novo.</p></li>
+      <li><p class="principal">Matrícula 5120 · linha 33</p><p class="apoio">CPF ***.020.310-**</p><p>PDF citado no índice não está no ZIP</p><p class="resolver apoio">Inclua o arquivo no ZIP e envie de novo.</p></li>
+    </ul>
+  </section>
+
+  <section class="secao" id="recusados" aria-labelledby="t-rec">
+    <h2 id="t-rec">Recusados (1)</h2>
+    <table class="tabela">
+      <caption class="vh">Itens recusados</caption>
+      <thead><tr><th scope="col">Linha ou arquivo</th><th scope="col">Motivo</th></tr></thead>
+      <tbody><tr><td><span style="font-family:var(--fonte-mono)">4410-2026-11.pdf</span></td><td>O PDF está corrompido e não pôde ser aberto.</td></tr></tbody>
+    </table>
+    <ul class="cartoes"><li><p class="principal" style="font-family:var(--fonte-mono)">4410-2026-11.pdf</p><p>O PDF está corrompido e não pôde ser aberto.</p></li></ul>
+  </section>
+
+  <section class="secao" id="substituicoes" aria-labelledby="t-sub">
+    <h2 id="t-sub">Substituições (2)</h2>
+    <table class="tabela">
+      <caption class="vh">Holerites que substituem uma versão anterior</caption>
+      <thead><tr><th scope="col">Funcionário</th><th scope="col">Competência</th><th scope="col">Tipo</th><th scope="col">Versão</th></tr></thead>
+      <tbody>
+        <tr><td>Ana Exemplo</td><td>Outubro de 2026</td><td>Mensal</td><td>Versão 2 substitui a 1</td></tr>
+        <tr><td>Bruno Exemplo</td><td>Outubro de 2026</td><td>Mensal</td><td>Versão 2 substitui a 1</td></tr>
+      </tbody>
+    </table>
+    <ul class="cartoes">
+      <li><p class="principal">Ana Exemplo</p><p class="apoio">Outubro de 2026 · Mensal</p><p>Versão 2 substitui a 1</p></li>
+      <li><p class="principal">Bruno Exemplo</p><p class="apoio">Outubro de 2026 · Mensal</p><p>Versão 2 substitui a 1</p></li>
+    </ul>
+  </section>
+
+  <section class="secao" id="prontos" aria-labelledby="t-pro">
+    <h2 id="t-pro">Prontos (37)</h2>
+    <table class="tabela">
+      <caption class="vh">Holerites prontos para publicar</caption>
+      <thead><tr><th scope="col">Funcionário</th><th scope="col" class="num">Matrícula</th><th scope="col">Competência</th><th scope="col">Tipo</th></tr></thead>
+      <tbody>
+        <tr><td>Bianca Exemplo</td><td class="num">1001</td><td>Novembro de 2026</td><td>Mensal</td></tr>
+        <tr><td>Caio Exemplo</td><td class="num">1002</td><td>Novembro de 2026</td><td>Mensal</td></tr>
+        <tr><td>Daniela Exemplo de Albuquerque Cavalcanti</td><td class="num">1003</td><td>Novembro de 2026</td><td>13º salário – 2ª parcela</td></tr>
+      </tbody>
+    </table>
+    <ul class="cartoes">
+      <li><p class="principal">Bianca Exemplo</p><p class="apoio">Matrícula 1001 · Novembro de 2026 · Mensal</p></li>
+      <li><p class="principal">Caio Exemplo</p><p class="apoio">Matrícula 1002 · Novembro de 2026 · Mensal</p></li>
+      <li><p class="principal">Daniela Exemplo de Albuquerque Cavalcanti</p><p class="apoio">Matrícula 1003 · Novembro de 2026 · 13º salário – 2ª parcela</p></li>
+    </ul>
+    <button class="botao botao--secundario mais">Ver todos os 37</button>
+  </section>
+</main>
+</body>
+</html>
