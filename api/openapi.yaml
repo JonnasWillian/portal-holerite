@@ -4,7 +4,11 @@ info:
   version: 0.1.0
   description: >
     A empresa é identificada pelo subdomínio do endereço (cabeçalho Host), nunca pelo corpo ou
-    pelos parâmetros. Toda rota sob /api exige um subdomínio de empresa válido.
+    pelos parâmetros. Toda rota sob /api exige um subdomínio de empresa válido e existente: empresa
+    desconhecida recebe o 404 genérico (G-02) e empresa suspensa recebe o 403 do CA16 (G-01), antes
+    de qualquer outra resposta. Erros seguem a RFC 9457 (application/problem+json), com o campo
+    `codigo` para a interface decidir a tela. A sessão é o cookie __Host-sessao (HttpOnly, Secure,
+    SameSite=Lax, Path=/), que vale só no subdomínio em que foi criado.
 paths:
   /health:
     get:
@@ -24,25 +28,159 @@ paths:
           description: Banco indisponível
   /api/contexto:
     get:
-      summary: Subdomínio de empresa em que a interface foi aberta
+      summary: Empresa do endereço em que a interface foi aberta
       responses:
         '200':
-          description: Endereço de empresa reconhecido
+          description: Empresa reconhecida e ativa
           content:
             application/json:
               schema:
                 type: object
-                required: [subdominio]
+                required: [subdominio, nome]
                 properties:
                   subdominio: { type: string, example: horizon }
+                  nome: { type: string, example: Horizon }
+        '403':
+          $ref: '#/components/responses/EmpresaSuspensa'
         '404':
           $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/sessao/funcionario:
+    post:
+      summary: Entrar como funcionário (F-02), com CPF ou matrícula
+      description: >
+        O CPF pode vir com ou sem pontos e traço. Em sucesso, grava o cookie __Host-sessao e encerra
+        a sessão anterior deste navegador. Corpo só em JSON. Bloqueio por tentativas (CA5) e limite
+        por IP entram na T13.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identificador, senha]
+              properties:
+                identificador: { type: string, maxLength: 40, example: 111.444.777-35 }
+                senha: { type: string, maxLength: 128 }
+      responses:
+        '200': { $ref: '#/components/responses/SessaoAberta' }
+        '400': { $ref: '#/components/responses/DadosInvalidos' }
+        '401': { $ref: '#/components/responses/CredenciaisInvalidas' }
+        '403': { $ref: '#/components/responses/ContaDesativadaOuEmpresaSuspensa' }
+        '404': { $ref: '#/components/responses/EnderecoNaoEncontrado' }
+        '415': { $ref: '#/components/responses/PrecisaJson' }
+  /api/sessao/rh:
+    post:
+      summary: Entrar como RH (R-01), com e-mail
+      description: >
+        E-mail sem diferenciar maiúsculas. Sem verificação em duas etapas por enquanto: ela entra
+        na T15 (CA12), e esta resposta vai ganhar a etapa do código.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email: { type: string, maxLength: 254 }
+                senha: { type: string, maxLength: 128 }
+      responses:
+        '200': { $ref: '#/components/responses/SessaoAberta' }
+        '400': { $ref: '#/components/responses/DadosInvalidos' }
+        '401': { $ref: '#/components/responses/CredenciaisInvalidas' }
+        '403': { $ref: '#/components/responses/ContaDesativadaOuEmpresaSuspensa' }
+        '404': { $ref: '#/components/responses/EnderecoNaoEncontrado' }
+        '415': { $ref: '#/components/responses/PrecisaJson' }
+  /api/sessao:
+    get:
+      summary: Sessão atual nesta empresa
+      responses:
+        '200':
+          description: Sessão válida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conta' }
+        '401': { $ref: '#/components/responses/SessaoAusente' }
+        '403': { $ref: '#/components/responses/ContaDesativadaOuEmpresaSuspensa' }
+        '404': { $ref: '#/components/responses/EnderecoNaoEncontrado' }
+    delete:
+      summary: Sair
+      description: Idempotente. Apaga a sessão e o cookie.
+      responses:
+        '204': { description: Sessão encerrada (ou não havia sessão) }
+        '403': { $ref: '#/components/responses/EmpresaSuspensa' }
+        '404': { $ref: '#/components/responses/EnderecoNaoEncontrado' }
 components:
+  schemas:
+    Conta:
+      type: object
+      required: [tipo, nome]
+      properties:
+        tipo: { type: string, enum: [funcionario, rh] }
+        nome: { type: string }
+    Problema:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { const: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        codigo:
+          type: string
+          enum: [empresa_suspensa, credenciais_invalidas, conta_desativada, sessao_ausente, dados_invalidos, tipo_de_conteudo]
+        detail: { type: string }
+        campos:
+          type: array
+          items:
+            type: object
+            required: [campo, mensagem]
+            properties:
+              campo: { type: string }
+              mensagem: { type: string }
   responses:
+    SessaoAberta:
+      description: Sessão aberta; Set-Cookie __Host-sessao com validade de 12 horas
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Conta' }
+    DadosInvalidos:
+      description: Campo vazio ou ausente; `campos` diz qual e por quê
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    CredenciaisInvalidas:
+      description: >
+        Mensagem única (CA5) para senha errada, conta inexistente, conta sem primeiro acesso e conta
+        desativada com senha errada. codigo = credenciais_invalidas.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    ContaDesativadaOuEmpresaSuspensa:
+      description: >
+        codigo = conta_desativada (CA8; só com a senha certa, ou durante a sessão, que é encerrada)
+        ou codigo = empresa_suspensa (CA16).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    EmpresaSuspensa:
+      description: 'CA16: title "Acesso suspenso.", detail "Procure o RH da sua empresa.", codigo = empresa_suspensa'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    SessaoAusente:
+      description: Sem sessão, sessão vencida, encerrada ou de outra empresa (G-04). codigo = sessao_ausente.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
+    PrecisaJson:
+      description: O corpo precisa ser application/json. codigo = tipo_de_conteudo.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problema' }
     EnderecoNaoEncontrado:
       description: >
         O endereço não é de uma empresa (domínio base sem subdomínio, nome reservado, outro
-        domínio). Corpo idêntico em todos os casos, sem revelar o motivo.
+        domínio, empresa que não existe). Corpo idêntico em todos os casos, sem revelar o motivo.
       content:
         application/problem+json:
           schema:

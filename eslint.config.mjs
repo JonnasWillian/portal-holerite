@@ -11,7 +11,8 @@ export const FRONTEIRA_DO_BANCO = {
   ],
   patterns: [
     {
-      group: ['**/banco/*', '!**/banco/index.js'],
+      // Os apoios de teste (*.apoio.ts) ficam fora do build: importá-los em código de produção quebra.
+      group: ['**/banco/*', '!**/banco/index.js', '!**/banco/*.apoio.js'],
       message: 'Fora de api/src/banco, importe só a entrada pública banco/index.js.',
     },
   ],
