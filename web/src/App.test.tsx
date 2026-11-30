@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { problema, simularApi } from './teste-apoio';
@@ -17,7 +17,7 @@ describe('App: empresa pelo endereço e rotas', () => {
     simularApi({ 'GET /api/contexto': HORIZON, 'GET /api/sessao': problema(401, `${P}sem-sessao`) });
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Entrar' })).toBeTruthy();
-    expect(window.location.pathname).toBe('/entrar');
+    await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
     expect(screen.getAllByText('Horizon')[0].className).toBe('logo__nome');
   });
 
@@ -53,7 +53,7 @@ describe('App: empresa pelo endereço e rotas', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ir para o início' }).getAttribute('href')).toBe('/entrar');
-    expect(document.title).toBe('Página não encontrada – Horizon');
+    await waitFor(() => expect(document.title).toBe('Página não encontrada – Horizon'));
   });
 
   it('empresa suspensa: G-01, sem logo nem links (CA16)', async () => {
@@ -62,14 +62,14 @@ describe('App: empresa pelo endereço e rotas', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Acesso suspenso.' })).toBeTruthy();
     expect(screen.getByText('Procure o RH da sua empresa.')).toBeTruthy();
     expect(screen.queryAllByRole('link')).toHaveLength(0);
-    expect(document.title).toBe('Acesso suspenso');
+    await waitFor(() => expect(document.title).toBe('Acesso suspenso'));
   });
 
   it('endereço que não é de empresa: G-02', async () => {
     simularApi({ 'GET /api/contexto': { status: 404, corpo: { type: 'about:blank', title: 'Endereço não encontrado', status: 404 } } });
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Endereço não encontrado' })).toBeTruthy();
-    expect(document.title).toBe('Endereço não encontrado');
+    await waitFor(() => expect(document.title).toBe('Endereço não encontrado'));
   });
 
   it('falha ao carregar: G-06 em tela inteira, com "Recarregar a página"', async () => {
@@ -88,8 +88,9 @@ describe('App: empresa pelo endereço e rotas', () => {
     });
     render(<App />);
     expect(await screen.findByText('Sua sessão terminou. Entre de novo para continuar.')).toBeTruthy();
-    expect(window.location.pathname).toBe('/entrar');
-    expect(document.activeElement?.textContent).toBe('Entrar');
+    await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
+    // O foco vai para o H1 num useEffect, que pode rodar depois de o texto aparecer.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Entrar'));
   });
 
   it('Sair encerra a sessão e mostra "Você saiu da sua conta."', async () => {
@@ -103,6 +104,6 @@ describe('App: empresa pelo endereço e rotas', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
     expect(await screen.findByText('Você saiu da sua conta.')).toBeTruthy();
     expect(fetchFalso).toHaveBeenCalledWith('/api/sessao', expect.objectContaining({ method: 'DELETE' }));
-    expect(window.location.pathname).toBe('/entrar');
+    await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
   });
 });

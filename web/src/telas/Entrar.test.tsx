@@ -52,7 +52,8 @@ describe('F-02 Entrar', () => {
     const aviso = await screen.findByRole('alert');
     expect(aviso.textContent).toContain('Não foi possível entrar.');
     expect(aviso.textContent).toContain('Confira o CPF ou a matrícula e a senha.');
-    expect(document.activeElement).toBe(aviso);
+    // O aviso recebe o foco num useEffect, que pode rodar depois de o aviso aparecer.
+    await waitFor(() => expect(document.activeElement).toBe(aviso));
     expect((screen.getByLabelText('CPF ou matrícula') as HTMLInputElement).value).toBe('111.444.777-35');
     expect((screen.getByLabelText('Senha') as HTMLInputElement).value).toBe('');
   });
