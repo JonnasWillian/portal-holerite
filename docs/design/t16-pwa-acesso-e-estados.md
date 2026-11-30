@@ -43,6 +43,58 @@ secundária como `.botao-texto`. Título da janela: `{H1} – {empresa}`.
 
 ---
 
+## F-02 Entrar: login por e-mail (T3c, #10)
+
+Decisão do solicitante (plano v1.1, item 3): o funcionário entra com CPF, matrícula **ou e-mail**.
+Esta seção é a fonte dos textos de F-02 para a T3c. O Front-end copia para `web/src/textos.ts`, e o
+Back-end copia a mensagem do 400 para `api/src/contas/sessao.controller.ts`. Os demais textos de F-02
+(título, senha, botões, avisos de desativado, de sessão encerrada e de saída) não mudam.
+
+### Textos
+
+| Chave em `textos.ts` (`entrar.`) | Hoje | Passa a ser (texto exato) |
+|---|---|---|
+| `rotuloIdentificador` | CPF ou matrícula | **CPF, matrícula ou e-mail** |
+| `informeIdentificador` | Informe seu CPF ou sua matrícula. | **Informe seu CPF, sua matrícula ou seu e-mail.** |
+| `erroTitulo` | Não foi possível entrar. | **Não foi possível entrar.** (sem mudança) |
+| `erroTexto` | Confira o CPF ou a matrícula e a senha. Depois de várias tentativas erradas, o acesso fica bloqueado por um tempo. Se não lembra a senha, use "Esqueci minha senha". | **Confira a senha e o CPF, a matrícula ou o e-mail que você digitou. Depois de várias tentativas erradas, o acesso fica bloqueado por um tempo. Se não lembra a senha, use "Esqueci minha senha".** |
+
+- **Dica abaixo do campo: nenhuma.** O rótulo já diz o que vale. Uma dica a mais ("com ou sem
+  pontuação") empurra o botão para baixo no celular, e o servidor já normaliza a pontuação.
+- **400 da API** (`POST /api/sessao`, campo `identificador` vazio): a mensagem é a mesma da tela,
+  **"Informe seu CPF, sua matrícula ou seu e-mail."** A interface não lê esse texto (decide pelo
+  `status` e pelo `type`); ele precisa ser igual para quem lê a resposta e para os testes.
+- **Mensagem única (CA5):** o mesmo `erroTexto` para senha errada, conta inexistente, e-mail não
+  cadastrado, conta sem primeiro acesso, conta bloqueada e limite por IP. A frase não diz qual dado
+  errou nem se a conta existe; "que você digitou" vale para os três tipos de identificador. O
+  `title` do 401/429 da API continua "Não foi possível entrar".
+- **Por que "a senha e o CPF, a matrícula ou o e-mail", nessa ordem:** em "Confira o CPF, a matrícula
+  ou o e-mail e a senha", o "ou … e" dá duas leituras. Com a senha primeiro, a frase tem uma só.
+
+### Campo (tipo e teclado)
+
+| Atributo | Valor | Motivo |
+|---|---|---|
+| `type` | `text` (não `email`) | o campo também recebe CPF e matrícula; `type="email"` rejeitaria e trocaria o teclado |
+| `inputmode` | `text` (sem mudança) | o teclado de texto tem números e `@` à mão; o numérico atrapalharia o e-mail, e o de e-mail atrapalharia o CPF |
+| `autocomplete` | `username` (sem mudança) | o gerenciador de senhas oferece o que a pessoa já salvou, seja CPF, matrícula ou e-mail |
+| `autocapitalize` | `none` (sem mudança) | e-mail não começa com maiúscula |
+| `autocorrect` | `off` (**novo**) | o corretor do iPhone troca partes do e-mail |
+| `spellcheck` | `false` (sem mudança) | — |
+| `maxlength` | `254` (**novo**) | o mesmo limite do contrato (`identificador`, maxLength 254); evita um erro que a pessoa não entenderia |
+
+### Acessibilidade
+
+- O rótulo visível e o nome acessível do campo passam a ser "CPF, matrícula ou e-mail". Os testes
+  que procuram o campo pelo rótulo (`getByLabel('CPF ou matrícula')`, no E2E e nos testes da web)
+  mudam junto.
+- O erro de campo vazio continua ligado ao campo por `aria-describedby`; o aviso de credencial
+  continua recebendo o foco.
+- O texto maior não quebra nada em 320 px: o rótulo ocupa uma linha a partir de 320 px (24
+  caracteres).
+
+---
+
 ## F-03 Primeiro acesso
 
 **Objetivo do usuário:** criar a senha para ver os holerites pela primeira vez.
@@ -164,9 +216,8 @@ Link de uma empresa aberto no endereço de outra cai aqui, com o mesmo texto (n�
 
 **Não existe tela de bloqueio própria.** O contrato da T6 responde igual para senha errada, conta
 inexistente, conta bloqueada e limite por IP (401 ou 429, `credenciais-invalidas`). F-02 já mostra o
-texto aprovado: "Não foi possível entrar. Confira o CPF ou a matrícula e a senha. Depois de várias
-tentativas erradas, o acesso fica bloqueado por um tempo. Se não lembra a senha, use 'Esqueci minha
-senha'." A T16 não muda F-02.
+texto da mensagem única, que a T3c atualiza para o login por e-mail (seção "F-02 Entrar: login por
+e-mail"). A T16 não muda F-02.
 
 O mesmo vale para F-03.2 (código) e F-04.1 (pedir link): excesso de tentativas recebe a mesma
 resposta da tentativa comum. Ver D-T16-3.
@@ -249,8 +300,12 @@ o PWA instalado aberto sem rede.
 - **D-T16-1 (P.O., P4):** como a pessoa prova quem é no primeiro acesso? Se não for por e-mail
   (ex.: data de nascimento, código entregue pelo RH), F-03.1 e F-03.2 mudam. E quem não tem e-mail
   cadastrado (o e-mail do funcionário é opcional na T3c)?
-- **D-T16-2 (P.O.):** o login por e-mail (ramo `t3c-login-email`, fora do plano) entra? Se entrar, o
-  rótulo "CPF ou matrícula" vira "CPF, matrícula ou e-mail" em F-02, F-03.1 e F-04.1.
+- **D-T16-2 (resolvida em 30/11/2026, plano v1.1, item 3):** o login por e-mail entra. Os textos de
+  F-02 estão na seção "F-02 Entrar: login por e-mail".
+- **D-T16-7 (P.O., nova):** o primeiro acesso (F-03.1) e a recuperação de senha (F-04.1) também
+  aceitam e-mail como identificador? Depende da T11 e da T14 procurarem a conta pelo e-mail. Se
+  aceitarem, os rótulos e as mensagens de campo vazio dessas telas recebem os mesmos textos de F-02;
+  até lá, ficam "CPF ou matrícula".
 - **D-T16-3 (P.O. e Back-end, T13):** recuperar a senha desbloqueia a conta bloqueada? Se sim, o
   texto de F-02 já indica o caminho; se não, falta dizer quanto tempo dura o bloqueio.
 - **D-T16-4 (Tech Lead):** a T6 não tem service worker. O PWA instalado aberto sem rede mostra a
