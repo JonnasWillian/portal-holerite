@@ -3,6 +3,7 @@ import { expect, test, type Download } from '@playwright/test';
 import {
   API_SIMULADA,
   CPF_FICTICIO,
+  EMAIL_DE_TESTE,
   endereco,
   entrar,
   semRolagemHorizontal,
@@ -53,18 +54,18 @@ for (const empresa of EMPRESAS) {
 
     // Validação no envio
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.getByText('Informe seu CPF ou sua matrícula.')).toBeVisible();
+    await expect(page.getByText('Informe seu CPF, sua matrícula ou seu e-mail.')).toBeVisible();
     await expect(page.getByText('Informe sua senha.')).toBeVisible();
-    await expect(page.getByLabel('CPF ou matrícula')).toBeFocused();
+    await expect(page.getByLabel('CPF, matrícula ou e-mail')).toBeFocused();
     await semViolacoesDeAcessibilidade(page);
 
     // Mensagem única (CA5)
     await entrar(page, CPF_FICTICIO, 'senha-errada');
     const aviso = page.getByRole('alert');
     await expect(aviso).toContainText('Não foi possível entrar.');
-    await expect(aviso).toContainText('Confira o CPF ou a matrícula e a senha.');
+    await expect(aviso).toContainText('Confira a senha e o CPF, a matrícula ou o e-mail que você digitou.');
     await expect(aviso).toBeFocused();
-    await expect(page.getByLabel('CPF ou matrícula')).toHaveValue(CPF_FICTICIO);
+    await expect(page.getByLabel('CPF, matrícula ou e-mail')).toHaveValue(CPF_FICTICIO);
     await expect(page.getByLabel('Senha', { exact: true })).toHaveValue('');
     await semViolacoesDeAcessibilidade(page);
 
@@ -138,6 +139,18 @@ test('horizon: conta desativada com a senha certa vê o aviso próprio (CA8)', a
   await expect(page.getByRole('alert')).toHaveText('Seu acesso foi desativado.Se precisar de um holerite, procure o RH da sua empresa.');
   await entrar(page, '2002', 'senha-errada');
   await expect(page.getByRole('alert')).toContainText('Não foi possível entrar.');
+});
+
+test('horizon: entra por e-mail, com maiúsculas e espaços nas pontas (T3c, #10); o e-mail não vale na demo', async ({ page }) => {
+  await page.goto(endereco('horizon'));
+  await entrar(page, `  ${EMAIL_DE_TESTE.toUpperCase()} `, SENHA_HORIZON);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meus holerites');
+  await expect(page.getByRole('listitem')).toHaveCount(3);
+
+  await page.goto(endereco('demo'));
+  await entrar(page, EMAIL_DE_TESTE, SENHA_DEMO);
+  await expect(page.getByRole('alert')).toContainText('Não foi possível entrar.');
+  await expect(page.getByLabel('CPF, matrícula ou e-mail')).toHaveValue(EMAIL_DE_TESTE);
 });
 
 test('X tenta Y: sessão e senha de uma empresa não valem na outra (CA15)', async ({ page }) => {
@@ -250,7 +263,7 @@ test('teclado: pular para o conteúdo, entrar e chegar ao primeiro holerite', as
   await expect(pular).toBeInViewport();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('CPF ou matrícula')).toBeFocused();
+  await expect(page.getByLabel('CPF, matrícula ou e-mail')).toBeFocused();
   await page.keyboard.type('1001');
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Senha', { exact: true })).toBeFocused();
@@ -263,8 +276,11 @@ test('teclado: pular para o conteúdo, entrar e chegar ao primeiro holerite', as
   await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  // A lista chega depois do título; com a API real, o Tab antes dela passava do primeiro holerite.
+  const primeiroAbrir = page.getByRole('button', { name: /^Abrir holerite de Novembro de 2026, 13º/ });
+  await expect(primeiroAbrir).toBeVisible();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: /^Abrir holerite de Novembro de 2026, 13º/ })).toBeFocused();
+  await expect(primeiroAbrir).toBeFocused();
 });
 
 test('PWA: manifest com o nome de cada empresa e ícones genéricos', async ({ page }) => {

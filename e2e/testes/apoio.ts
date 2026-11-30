@@ -1,7 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
+import { EMAIL_FICTICIO } from '../../web/simulacao-api/dados';
+
 export { CPF_FICTICIO, SENHA_DEMO, SENHA_HORIZON } from '../../web/simulacao-api/dados';
+
+/** E-mail da 1001 da horizon: o da simulação, ou o SEMENTE_RH_EMAIL da semente com a API real. */
+export const EMAIL_DE_TESTE = process.env.SEMENTE_RH_EMAIL?.trim() || EMAIL_FICTICIO;
 
 /** Mesmo padrão do playwright.config.ts: simulação, salvo API_SIMULADA=0. */
 export const API_SIMULADA = (process.env.API_SIMULADA ?? '1') === '1';
@@ -40,7 +45,7 @@ export function vigiarConsole(page: Page): () => void {
 }
 
 export async function entrar(page: Page, identificador: string, senha: string) {
-  await page.getByLabel('CPF ou matrícula').fill(identificador);
+  await page.getByLabel('CPF, matrícula ou e-mail').fill(identificador);
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
