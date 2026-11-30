@@ -598,6 +598,18 @@ a.logo {
     flex-basis: 100%;
     margin-top: 0;
   }
+
+  /* Esqueleto no formato do cartão: texto à esquerda, bloco dos dois botões à direita. */
+  .cartao-holerite--esqueleto .cartao-holerite__texto {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .cartao-holerite--esqueleto .esqueleto--acoes {
+    flex: none;
+    width: var(--largura-esqueleto-acoes);
+    margin-top: 0;
+  }
 }
 
 /* Grande: margens maiores e H1 de 28px. Cabeçalho de 64px e logo até 40 x 200px vêm da

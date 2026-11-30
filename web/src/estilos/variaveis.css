@@ -78,6 +78,7 @@
   --largura-botao-senha: 88px;    /* botão "Mostrar"/"Ocultar" dentro do campo de senha */
   --altura-esqueleto-titulo: 1.25rem;  /* 20px: linha de título do esqueleto de carregamento */
   --altura-esqueleto-linha: 0.875rem;  /* 14px: linha de texto do esqueleto de carregamento */
+  --largura-esqueleto-acoes: 14rem;    /* 224px: "Abrir" + "Baixar" lado a lado, a partir de 600px */
 
   /* Formas */
   --raio-controle: 0.5rem;   /* 8 */

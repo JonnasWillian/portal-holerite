@@ -172,8 +172,10 @@ export function MeusHolerites() {
             <ul className="lista-holerites" aria-hidden="true">
               {[0, 1, 2].map((i) => (
                 <li key={i} className="cartao-holerite cartao-holerite--esqueleto">
-                  <span className="esqueleto esqueleto--titulo" />
-                  <span className="esqueleto esqueleto--linha" />
+                  <div className="cartao-holerite__texto">
+                    <span className="esqueleto esqueleto--titulo" />
+                    <span className="esqueleto esqueleto--linha" />
+                  </div>
                   <span className="esqueleto esqueleto--acoes" />
                 </li>
               ))}
