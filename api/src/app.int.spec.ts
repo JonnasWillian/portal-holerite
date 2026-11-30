@@ -9,10 +9,9 @@ import type { Config } from './config/config.js';
 
 const ENDERECO_NAO_ENCONTRADO = { type: 'about:blank', title: 'Endereço não encontrado', status: 404 };
 const EMPRESA_SUSPENSA = {
-  type: 'about:blank',
+  type: 'urn:portal-holerite:problema:empresa-suspensa',
   title: 'Acesso suspenso.',
   status: 403,
-  codigo: 'empresa_suspensa',
   detail: 'Procure o RH da sua empresa.',
 };
 
@@ -77,7 +76,7 @@ describe('API (PostgreSQL real)', () => {
       await request(app.getHttpServer())
         .get('/api/contexto')
         .set('Host', `${empresa.subdominio}.localhost:5173`)
-        .expect(200, { subdominio: empresa.subdominio, nome });
+        .expect(200, { subdominio: empresa.subdominio, nome, logoUrl: null });
     }
   });
 

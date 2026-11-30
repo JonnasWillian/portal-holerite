@@ -34,7 +34,7 @@ const host = (e: EmpresaDeTeste) => `${e.subdominio}.localhost:5173`;
 const api = () => request(app.getHttpServer());
 
 async function entrar(empresa: EmpresaDeTeste, identificador: string): Promise<string> {
-  const resposta = await api().post('/api/sessao/funcionario').set('Host', host(empresa)).send({ identificador, senha: SENHA }).expect(200);
+  const resposta = await api().post('/api/sessao').set('Host', host(empresa)).send({ identificador, senha: SENHA }).expect(200);
   const cookie = ([] as string[]).concat(resposta.headers['set-cookie'] ?? []).find((c) => c.startsWith('__Host-sessao='));
   return (cookie as string).split(';')[0];
 }

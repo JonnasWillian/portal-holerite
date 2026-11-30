@@ -16,12 +16,12 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 6 0 obj
-<< /Length 606 >>
+<< /Length 622 >>
 stream
 BT /F2 16 Tf 56 780 Td (HOLERITE FICTÍCIO - DADOS DE TESTE) Tj ET
-BT /F1 11 Tf 56 752 Td (Empresa: Demo \(exemplo\)) Tj ET
+BT /F1 11 Tf 56 752 Td (Empresa: Empresa Demonstração \(exemplo\)) Tj ET
 BT /F1 11 Tf 56 729 Td (Funcionário\(a\): Bruno Exemplo - Matrícula 1001) Tj ET
-BT /F1 11 Tf 56 706 Td (Competência: 11/2026 - Mensal) Tj ET
+BT /F1 11 Tf 56 706 Td (Competência: 10/2026 - Mensal) Tj ET
 BT /F1 11 Tf 56 683 Td () Tj ET
 BT /F1 11 Tf 56 660 Td (Total de proventos: R$ 2.800,00) Tj ET
 BT /F1 11 Tf 56 637 Td (Total de descontos: R$ 400,00) Tj ET
@@ -42,5 +42,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-1113
+1129
 %%EOF

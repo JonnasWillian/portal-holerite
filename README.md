@@ -26,7 +26,7 @@ cp .env.example .env
 npm install
 npm run banco:subir          # PostgreSQL 18 em localhost:55432
 npm run banco:preparar       # papéis dono e app e migrações (lê as variáveis do .env exportadas)
-npm run banco:semente-local  # empresas horizon e demo e contas fictícias (SEMENTE_* do seu .env)
+npm run banco:semente-local  # empresas horizon, demo e suspensa, contas e holerites fictícios (SEMENTE_* do seu .env)
 npm run dev -w api           # API em http://localhost:3000
 npm run dev -w web           # web em https://<empresa>.localhost:5173
 ```
@@ -49,10 +49,14 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
 | `npm run test:e2e` | Sobe API e web e roda o Playwright em `horizon` e `demo` |
 | `npm run migrar -- <up\|down\|latest\|reset\|status>` | Migrações, com `DATABASE_URL_DONO` |
 | `npm run banco:preparar` | Só local e CI: cria o papel `dono`, aplica as migrações e define a senha do `app` |
-| `npm run banco:semente-local` | Só local e CI: empresas `horizon` e `demo`, um funcionário fictício em cada (matrícula `1001`, mesmo CPF de teste) e um RH em `horizon`, com o e-mail e a senha de `SEMENTE_RH_EMAIL` e `SEMENTE_SENHA` |
+| `npm run banco:semente-local` | Só local e CI: os mesmos casos do E2E da interface. Em `horizon` (senha de `SEMENTE_SENHA`): matrícula `1001` com 3 holerites, `2002` desativada, `3003` sem holerite e um RH com o e-mail de `SEMENTE_RH_EMAIL`. Em `demo` (senha de `SEMENTE_SENHA_DEMO`, ou a de `SEMENTE_SENHA`): matrícula `1001`, com o mesmo CPF de teste, e 1 holerite. `suspensa`: empresa suspensa |
 
 ## Contas e sessão (T3)
 
+- Contrato em `api/openapi.yaml`, o mesmo da interface (T6): `POST /api/sessao` para o funcionário
+  (CPF ou matrícula), `POST /api/sessao/rh` para o RH (e-mail), `GET /api/sessao` (`{perfil}`) e
+  `DELETE /api/sessao`. Erros na RFC 9457, com `type` `urn:portal-holerite:problema:*`.
+  `GET /api/contexto` e `GET /api/manifest.webmanifest` trazem o nome da empresa (logo: T25).
 - Funcionário entra com CPF ou matrícula; RH entra com e-mail. A conta pertence a uma empresa
   (ADR-011): o mesmo CPF em duas empresas são duas contas, com senhas independentes (CA15).
 - Senhas com Argon2id nativo do Node (`node:crypto`). O tamanho mínimo fica num único ponto,
@@ -106,7 +110,7 @@ O CI (`.github/workflows/ci.yml`) roda lint, tipos, unidade, integração com Po
   passa pela interface `ArquivosDeDocumento` (`api/src/documentos/arquivos-de-documento.ts`), que
   troca de implementação se os PDFs saírem do banco (ADR-009). O SHA-256 gravado é conferido a
   cada download.
-- A semente local grava 3 holerites fictícios para a funcionária de `horizon` e 1 para o de `demo`.
+- A semente local grava 3 holerites fictícios para a funcionária `1001` de `horizon` e 1 para o de `demo`.
   Os PDFs ficam em `api/semente-local/holerites/` e são gerados por
   `node api/semente-local/gerar-pdfs.mjs`. Todos os dados são inventados.
 - Carga, publicação e versões são da T7, T8 e T9.

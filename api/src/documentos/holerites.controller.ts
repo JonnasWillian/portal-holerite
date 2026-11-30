@@ -1,7 +1,7 @@
 import { Controller, Get, Logger, Param, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { SessaoGuard, sessaoDaRequisicao } from '../contas/sessao.guard.js';
-import { SESSAO_AUSENTE } from '../contas/respostas.js';
+import { SEM_SESSAO } from '../contas/respostas.js';
 import { empresaDaRequisicao } from '../empresa-pelo-endereco/resolver-empresa.js';
 import { type Problema, ProblemaHttp } from '../http/problema.js';
 import { ArquivoCorrompidoError, Holerites, type ItemDaLista } from './holerites.js';
@@ -14,7 +14,7 @@ const ERRO_INTERNO: Problema = { type: 'about:blank', title: 'Erro interno', sta
 /** Holerite é só do funcionário: a sessão de RH não lista nem abre holerites aqui. */
 function funcionarioDaSessao(res: Response): string {
   const sessao = sessaoDaRequisicao(res);
-  if (sessao.tipo !== 'funcionario' || !sessao.funcionarioId) throw new ProblemaHttp(SESSAO_AUSENTE);
+  if (sessao.tipo !== 'funcionario' || !sessao.funcionarioId) throw new ProblemaHttp(SEM_SESSAO);
   return sessao.funcionarioId;
 }
 

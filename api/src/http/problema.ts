@@ -1,15 +1,19 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter } from '@nestjs/common';
 import type { Response } from 'express';
 
-/** Corpo de erro único da API (RFC 9457), com um código legível por máquina para a interface. */
+/**
+ * Corpo de erro único da API (RFC 9457). A interface decide pelo `status` e pelo `type`
+ * (`urn:portal-holerite:problema:*` quando há um caso a tratar), nunca pelo texto.
+ */
 export interface Problema {
-  type: 'about:blank';
+  type: string;
   title: string;
   status: number;
-  codigo?: string;
   detail?: string;
   campos?: { campo: string; mensagem: string }[];
 }
+
+export const PREFIXO_DO_PROBLEMA = 'urn:portal-holerite:problema:';
 
 export class ProblemaHttp extends Error {
   constructor(readonly corpo: Problema) {
