@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
-
-const endereco = (subdominio: string) => `https://${subdominio}.localhost:5173/`;
+import { endereco } from './apoio';
 
 test('dois subdomínios abrem a aplicação, cada um com a sua empresa', async ({ page }) => {
-  for (const subdominio of ['horizon', 'demo']) {
+  for (const [subdominio, nome] of [
+    ['horizon', 'Horizon'],
+    ['demo', 'Empresa Demonstração'],
+  ]) {
     await page.goto(endereco(subdominio));
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Portal do colaborador');
-    await expect(page.getByTestId('subdominio')).toHaveText(subdominio);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar');
+    await expect(page.getByText(`Holerites da ${nome}`)).toBeVisible();
   }
 });
 
@@ -24,7 +26,7 @@ test('cookie __Host- funciona no HTTPS local e fica só no próprio subdomínio'
   expect(deDemo.map((c) => c.name)).not.toContain('__Host-teste');
 });
 
-test('nome reservado não abre empresa', async ({ page }) => {
+test('nome reservado não abre empresa (G-02)', async ({ page }) => {
   await page.goto(endereco('www'));
-  await expect(page.getByRole('alert')).toHaveText('Endereço não encontrado.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Endereço não encontrado');
 });

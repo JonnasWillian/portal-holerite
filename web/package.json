@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:simulada": "API_SIMULADA=1 vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test:unidade": "vitest run"

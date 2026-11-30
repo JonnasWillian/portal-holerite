@@ -14,7 +14,15 @@ describe('carregarConfig', () => {
       porta: 3000,
       dominioBase: 'portal.exemplo.com.br',
       databaseUrlApp: 'postgres://app@banco/portal',
+      proxyConfiavel: 'loopback',
     });
+  });
+
+  it.each([
+    ['10.0.0.0/8, loopback', '10.0.0.0/8, loopback'],
+    ['1', 1],
+  ])('PROXY_CONFIAVEL=%s vira trust proxy %j', (valor, esperado) => {
+    expect(carregarConfig({ ...base, PROXY_CONFIAVEL: valor }).proxyConfiavel).toEqual(esperado);
   });
 
   it.each([

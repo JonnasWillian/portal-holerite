@@ -1,10 +1,26 @@
 openapi: 3.1.0
 info:
   title: Portal do colaborador — API
-  version: 0.1.0
+  version: 0.2.0
   description: >
     A empresa é identificada pelo subdomínio do endereço (cabeçalho Host), nunca pelo corpo ou
     pelos parâmetros. Toda rota sob /api exige um subdomínio de empresa válido.
+
+
+    Erros seguem a RFC 9457 (application/problem+json). A interface decide pelo `status` e, quando
+    houver, pelo `type`; nunca pelo `title` ou pelo `detail`. Em qualquer rota sob /api, empresa
+    suspensa responde 403 com `EmpresaSuspensa` (CA16), e endereço que não é de empresa responde 404
+    com `EnderecoNaoEncontrado`.
+
+
+    Sessão: cookie `__Host-sessao` (Secure, HttpOnly, SameSite=Lax, Path=/), ligado à empresa do
+    subdomínio. Cookie de outra empresa, vencido ou ausente vale como "sem sessão" (401).
+
+
+    Rotas de contexto, manifest, sessão e holerites: propostas pelo Front-end na T6 e simuladas em
+    web/simulacao-api; implementadas na API pela T3, pela T4 e pelo alinhamento de contrato (T3b).
+    Além do contrato da T6, a API tem POST /api/sessao/rh (entrada do RH, R-01). Corpo de POST que
+    não é application/json recebe 415. O limite por IP (429) entra na T13.
 paths:
   /health:
     get:
@@ -24,25 +40,276 @@ paths:
           description: Banco indisponível
   /api/contexto:
     get:
-      summary: Subdomínio de empresa em que a interface foi aberta
+      summary: Empresa do endereço em que a interface foi aberta
+      description: >
+        Não exige sessão. Devolve só o que a interface pública mostra (cabeçalho, título da janela).
+        Empresa inexistente responde igual a qualquer endereço que não é de empresa (404), sem
+        revelar se ela existe (G-02).
       responses:
         '200':
-          description: Endereço de empresa reconhecido
+          description: Endereço de empresa ativa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contexto' }
+        '403':
+          $ref: '#/components/responses/EmpresaSuspensa'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/manifest.webmanifest:
+    get:
+      summary: Manifest do PWA com o nome da empresa do endereço
+      description: >
+        Um único build da interface serve todos os subdomínios; o index.html aponta para esta rota.
+        `name` é o nome da empresa; `short_name`, os primeiros 12 caracteres do nome (até a T25
+        criar o nome curto). Ícones genéricos do produto, servidos pela interface em /icones/.
+        Não exige sessão.
+      responses:
+        '200':
+          description: Manifest
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'no-cache' }
+          content:
+            application/manifest+json:
+              schema: { $ref: '#/components/schemas/Manifest' }
+        '403':
+          $ref: '#/components/responses/EmpresaSuspensa'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/sessao:
+    get:
+      summary: Sessão atual do funcionário neste endereço
+      responses:
+        '200':
+          description: Há sessão válida para esta empresa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sessao' }
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/Proibido'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+    post:
+      summary: Entrar como funcionário (F-02), com CPF ou matrícula e senha
+      description: >
+        `identificador` é o CPF (com ou sem pontuação) ou a matrícula, como digitado; o servidor
+        normaliza. A conta procurada é sempre a da empresa do endereço (CA15). Dado errado, conta
+        inexistente e conta bloqueada recebem a mesma resposta 401 (CA5). Limite por IP responde
+        429 com o mesmo corpo. Conta desativada só recebe 403 `AcessoDesativado` quando a senha
+        está correta (CA8, suposição S-3 do design). Em caso de sucesso, grava o cookie
+        `__Host-sessao` e descarta qualquer sessão anterior do navegador nesta empresa.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identificador, senha]
+              additionalProperties: false
+              properties:
+                identificador: { type: string, minLength: 1, maxLength: 64, example: '111.444.777-35' }
+                senha: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        '200':
+          description: Sessão criada
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: '__Host-sessao=…; Path=/; Secure; HttpOnly; SameSite=Lax' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sessao' }
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/CredenciaisInvalidas'
+        '403':
+          $ref: '#/components/responses/Proibido'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+        '429':
+          $ref: '#/components/responses/CredenciaisInvalidas'
+    delete:
+      summary: Sair
+      description: Encerra a sessão no servidor e apaga o cookie. Idempotente, inclusive sem sessão.
+      responses:
+        '204':
+          description: Sessão encerrada (ou não havia sessão)
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: '__Host-sessao=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0' }
+        '403':
+          $ref: '#/components/responses/EmpresaSuspensa'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/sessao/rh:
+    post:
+      summary: Entrar como RH (R-01), com e-mail e senha
+      description: >
+        Fora do contrato da T6. E-mail sem diferenciar maiúsculas. Mesmas respostas de POST
+        /api/sessao, com `perfil` igual a `rh`. Sem verificação em duas etapas por enquanto: ela
+        entra na T15 (CA12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email: { type: string, maxLength: 254 }
+                senha: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        '200':
+          description: Sessão criada
           content:
             application/json:
               schema:
                 type: object
-                required: [subdominio]
+                required: [perfil]
                 properties:
-                  subdominio: { type: string, example: horizon }
+                  perfil: { const: rh }
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/CredenciaisInvalidas'
+        '403':
+          $ref: '#/components/responses/Proibido'
         '404':
           $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/holerites:
+    get:
+      summary: Holerites publicados do próprio funcionário (F-10, CA2, CA9)
+      description: >
+        Só os do funcionário da sessão, só a versão publicada mais recente de cada um. Ordem: do mais
+        recente ao mais antigo por competência; na mesma competência, 13º 2ª parcela, 13º 1ª
+        parcela, mensal, adiantamento. A interface mostra na ordem recebida. Sem holerite: lista
+        vazia (200), nunca 404. Sem paginação na fatia 1.
+      responses:
+        '200':
+          description: Lista, possivelmente vazia
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'no-store' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itens]
+                additionalProperties: false
+                properties:
+                  itens:
+                    type: array
+                    items: { $ref: '#/components/schemas/Holerite' }
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/Proibido'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/holerites/{id}/pdf:
+    get:
+      summary: PDF do holerite, idêntico byte a byte ao carregado (CA3)
+      description: >
+        Holerite inexistente, de outro funcionário ou de outra empresa recebe exatamente a mesma
+        resposta 404 (CA4, CA14). O PDF nunca fica em cache. Nome do arquivo sem nome nem CPF.
+        Se o conteúdo gravado não conferir com o SHA-256 do holerite, responde 500 e não entrega o
+        arquivo. Sessão de RH recebe 401, como sem sessão.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: download
+          in: query
+          required: false
+          description: '`1` pede `Content-Disposition: attachment` ("Baixar"); sem ele, `inline` ("Abrir").'
+          schema: { type: string, enum: ['1'] }
+      responses:
+        '200':
+          description: O arquivo
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'inline; filename="holerite-2026-11-mensal.pdf"' }
+            Cache-Control:
+              schema: { type: string, example: 'no-store' }
+            X-Content-Type-Options:
+              schema: { type: string, example: nosniff }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401':
+          $ref: '#/components/responses/SemSessao'
+        '403':
+          $ref: '#/components/responses/Proibido'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
 components:
+  schemas:
+    Contexto:
+      type: object
+      required: [subdominio, nome, logoUrl]
+      additionalProperties: false
+      properties:
+        subdominio: { type: string, example: horizon }
+        nome: { type: string, minLength: 1, maxLength: 200, example: Horizon }
+        logoUrl:
+          description: >
+            Endereço da imagem do logo (SVG ou PNG transparente) ou null sem logo. Sem logo, ou se a
+            imagem falhar, a interface mostra o nome em texto (design 6.0). No piloto é null até a T25.
+          type: [string, 'null']
+          example: null
+    Sessao:
+      type: object
+      required: [perfil]
+      additionalProperties: false
+      properties:
+        perfil: { const: funcionario }
+    Holerite:
+      type: object
+      required: [id, competencia, tipo, tipoRotulo]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid, description: Opaco; não revela ordem nem quantidade. }
+        competencia: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+        tipo:
+          description: >
+            Código do tipo. Conhecidos: mensal, adiantamento, decimo-terceiro-1, decimo-terceiro-2.
+            A lista final vem do formato padrão (T23).
+          type: string
+          example: mensal
+        tipoRotulo:
+          description: Rótulo vindo do índice da carga; a interface o usa só para tipo desconhecido.
+          type: string
+          example: Mensal
+    Manifest:
+      type: object
+      required: [name, short_name, start_url, scope, display, icons]
+      properties:
+        name: { type: string, example: Horizon }
+        short_name: { type: string, maxLength: 12, example: Horizon }
+        lang: { const: pt-BR }
+        start_url: { const: / }
+        scope: { const: / }
+        display: { const: standalone }
+        background_color: { type: string, example: '#F4F5F7' }
+        theme_color: { type: string, example: '#FFFFFF' }
+        icons:
+          type: array
+          items:
+            type: object
+            required: [src, sizes, type]
+            properties:
+              src: { type: string, example: /icones/icone-192.png }
+              sizes: { type: string, example: 192x192 }
+              type: { type: string, example: image/png }
+              purpose: { type: string, example: any }
   responses:
     EnderecoNaoEncontrado:
       description: >
         O endereço não é de uma empresa (domínio base sem subdomínio, nome reservado, outro
-        domínio). Corpo idêntico em todos os casos, sem revelar o motivo.
+        domínio, empresa inexistente). Corpo idêntico em todos os casos, sem revelar o motivo.
       content:
         application/problem+json:
           schema:
@@ -52,3 +319,80 @@ components:
               type: { const: about:blank }
               title: { const: Endereço não encontrado }
               status: { const: 404 }
+    NaoEncontrado:
+      description: Recurso inexistente ou de outra pessoa ou empresa; corpo idêntico nos dois casos.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: about:blank }
+              title: { const: Não encontrado }
+              status: { const: 404 }
+    EmpresaSuspensa:
+      description: Empresa do endereço suspensa (CA16). Vale para qualquer rota sob /api.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: 'urn:portal-holerite:problema:empresa-suspensa' }
+              title: { const: Acesso suspenso. }
+              status: { const: 403 }
+    Proibido:
+      description: >
+        `EmpresaSuspensa` (CA16) ou `AcessoDesativado`: conta desativada (CA8), no login com a senha
+        correta ou durante a sessão, que então é encerrada.
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+              - type: object
+                required: [type, title, status]
+                properties:
+                  type: { const: 'urn:portal-holerite:problema:empresa-suspensa' }
+                  title: { const: Acesso suspenso. }
+                  status: { const: 403 }
+              - type: object
+                required: [type, title, status]
+                properties:
+                  type: { const: 'urn:portal-holerite:problema:acesso-desativado' }
+                  title: { const: Acesso desativado }
+                  status: { const: 403 }
+    SemSessao:
+      description: Sem sessão válida nesta empresa (ausente, vencida, encerrada ou de outra empresa).
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: 'urn:portal-holerite:problema:sem-sessao' }
+              title: { const: Sem sessão }
+              status: { const: 401 }
+    CredenciaisInvalidas:
+      description: >
+        Mensagem única (CA5): dado errado, conta inexistente, conta bloqueada e limite por IP
+        recebem o mesmo corpo. O 429 pode trazer `Retry-After`.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: 'urn:portal-holerite:problema:credenciais-invalidas' }
+              title: { const: Não foi possível entrar }
+              status: { enum: [401, 429] }
+    RequisicaoInvalida:
+      description: Corpo ausente, mal formado ou fora dos limites.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: about:blank }
+              title: { const: Requisição inválida }
+              status: { const: 400 }
