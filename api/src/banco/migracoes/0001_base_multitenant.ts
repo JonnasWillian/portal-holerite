@@ -3,11 +3,52 @@
 // admin_plataforma depois (no local e no CI, banco:preparar).
 import { type Kysely, sql } from 'kysely';
 
+/**
+ * Papéis são do cluster, não do banco: num banco recriado ou num segundo banco do mesmo cluster eles
+ * já existem (DEF-002). O papel existente termina com os atributos de quem nasce aqui: o dono alinha
+ * o que pode (LOGIN, CREATEROLE, INHERIT, limite de conexões) e a migração falha se sobrar algo que
+ * daria mais acesso do que o papel novo teria (atributo, vínculo, permissão ou configuração própria),
+ * para um superusuário revisar. Nada é afrouxado. Uma data de expiração (VALID UNTIL) só restringe e
+ * fica como está.
+ */
+async function criarOuAlinharPapel(db: Kysely<unknown>, nome: 'app' | 'admin_plataforma'): Promise<void> {
+  const papel = sql.id(nome);
+  const { rows } = await sql<{ existe: boolean }>`
+    select exists (select from pg_roles where rolname = ${nome}) as existe`.execute(db);
+  if (!rows[0].existe) {
+    await sql`create role ${papel} login nosuperuser nobypassrls nocreatedb nocreaterole noinherit`.execute(db);
+    return;
+  }
+
+  await sql`alter role ${papel} login nocreaterole noinherit connection limit -1`.execute(db);
+  const { rows: sobras } = await sql<{ sobra: string }>`
+    select v.sobra from pg_roles r, lateral (values
+      (r.rolsuper, 'SUPERUSER'),
+      (r.rolbypassrls, 'BYPASSRLS'),
+      (r.rolreplication, 'REPLICATION'),
+      (r.rolcreatedb, 'CREATEDB'),
+      (exists (select from pg_db_role_setting s where s.setrole = r.oid), 'configuração própria (ALTER ROLE ... SET)'),
+      (exists (select from pg_auth_members m where m.member = r.oid), 'é membro de outro papel'),
+      (exists (select from pg_auth_members m where m.roleid = r.oid and m.member <> (select oid from pg_roles where rolname = current_user)),
+        'outro papel é membro dele'),
+      (exists (select from pg_parameter_acl p, aclexplode(p.paracl) a where a.grantee = r.oid), 'permissão em parâmetro do servidor'),
+      (has_database_privilege(r.oid, current_database(), 'CREATE'), 'CREATE no banco'),
+      (has_schema_privilege(r.oid, 'public', 'CREATE'), 'CREATE no schema public')
+    ) as v (diverge, sobra)
+    where r.rolname = ${nome} and v.diverge`.execute(db);
+  if (sobras.length > 0) {
+    throw new Error(
+      `O papel ${nome} já existe com acesso ou configuração além do papel criado por esta migração: ` +
+        `${sobras.map((s) => s.sobra).join(', ')}. Um superusuário precisa retirar isso ou apagar o papel (DEF-002).`,
+    );
+  }
+}
+
 export async function up(db: Kysely<unknown>): Promise<void> {
   // app: o papel da aplicação. Não é dono de nada e não ignora o RLS.
-  await sql`create role app login nosuperuser nobypassrls nocreatedb nocreaterole noinherit`.execute(db);
+  await criarOuAlinharPapel(db, 'app');
   // admin_plataforma: comandos do administrador. Só tem permissão em tabelas da plataforma (ADR-007).
-  await sql`create role admin_plataforma login nosuperuser nobypassrls nocreatedb nocreaterole noinherit`.execute(db);
+  await criarOuAlinharPapel(db, 'admin_plataforma');
 
   await sql`
     create table empresa (
