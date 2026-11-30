@@ -14,7 +14,8 @@ holerites. Cada empresa é acessada pelo próprio subdomínio.
 | `api/` | API NestJS. Rotas de empresa ficam sob `/api` e exigem subdomínio; `/health` não. Contrato em `api/openapi.yaml`. |
 | `api/src/banco/` | Único lugar onde existe o pool do PostgreSQL. Fora daqui, importe só `banco/index.js` (o lint reprova o resto). |
 | `api/src/banco/migracoes/` | Migrações Kysely, cada uma com `up` e `down`. |
-| `web/` | Interface React + Vite, servida em HTTPS local. |
+| `web/` | Interface React + Vite (PWA do funcionário), servida em HTTPS local. Um único build para todas as empresas. |
+| `web/simulacao-api/` | Simulação da API para desenvolvimento e E2E (`API_SIMULADA=1`); não entra no build. |
 | `e2e/` | Testes de ponta a ponta (Playwright) em dois subdomínios. |
 
 ## Rodar localmente
@@ -38,6 +39,32 @@ confirmação na primeira vez. O HTTPS local existe porque o cookie de sessão `
 Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o cookie é sempre
 `__Host-sessao` com `Secure`, `HttpOnly`, `SameSite=Lax` e `Path=/`.
 
+### Interface com a simulação da API (sem banco)
+
+Enquanto as rotas de login e holerites (T3 e T4) não estão prontas, a interface roda sobre uma
+simulação no mesmo contrato (`api/openapi.yaml`), em `web/simulacao-api/`. A troca é só a variável
+`API_SIMULADA` do servidor da web; o código da interface é o mesmo.
+
+```bash
+npm install
+npm run dev:simulada -w web   # API_SIMULADA=1: /api responde pela simulação
+npm run dev -w web            # sem a variável: /api vai para a API real (API_URL, padrão localhost:3000)
+```
+
+Contas da simulação, todas fictícias (senhas em `web/simulacao-api/dados.ts`):
+
+| Endereço | Entrar com | Situação |
+|---|---|---|
+| `https://horizon.localhost:5173` | matrícula `1001` ou CPF `111.444.777-35` | 3 holerites em 2 anos; com logo fictício |
+| `https://horizon.localhost:5173` | matrícula `3003` | sem holerite (CA9) |
+| `https://horizon.localhost:5173` | matrícula `2002` | acesso desativado (CA8) |
+| `https://demo.localhost:5173` | matrícula `1001` ou o mesmo CPF, com outra senha | 1 holerite; sem logo (CA15) |
+| `https://suspensa.localhost:5173` | — | empresa suspensa (G-01) |
+| qualquer outro `<nome>.localhost` | — | endereço não encontrado (G-02) |
+
+O E2E usa a simulação por padrão. Para rodá-lo contra a API real, com a semente local das mesmas
+contas: `API_SIMULADA=0 npm run test:e2e`.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -46,7 +73,7 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
 | `npm run typecheck` | Tipos da API e da web |
 | `npm run test:unidade` | Testes de unidade (API e web) |
 | `npm run test:integracao` | Testes da API contra o PostgreSQL (precisa das variáveis do `.env`) |
-| `npm run test:e2e` | Sobe API e web e roda o Playwright em `horizon` e `demo` |
+| `npm run test:e2e` | Sobe a web (com a simulação; com `API_SIMULADA=0`, também a API real) e roda o Playwright em 360 px, com axe, em `horizon` e `demo` |
 | `npm run migrar -- <up\|down\|latest\|reset\|status>` | Migrações, com `DATABASE_URL_DONO` |
 | `npm run banco:preparar` | Só local e CI: cria o papel `dono`, aplica as migrações e define a senha do `app` |
 | `npm run banco:semente-local` | Só local e CI: os mesmos casos do E2E da interface. Em `horizon` (senha de `SEMENTE_SENHA`): matrícula `1001` com 3 holerites, `2002` desativada, `3003` sem holerite e um RH com o e-mail de `SEMENTE_RH_EMAIL`. Em `demo` (senha de `SEMENTE_SENHA_DEMO`, ou a de `SEMENTE_SENHA`): matrícula `1001`, com o mesmo CPF de teste, e 1 holerite. `suspensa`: empresa suspensa |
