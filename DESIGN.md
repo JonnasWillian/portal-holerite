@@ -8,7 +8,8 @@ para as telas do RH. Toda tela nova segue este arquivo; mudança aqui passa pelo
   essa identidade; não cria marca nova.
 - **Fonte da verdade no código:** `web/src/estilos/variaveis.css`. Se o código e este arquivo
   divergirem, o Design decide qual vale e corrige o outro.
-- **Versão:** 1, 30/11/2026 (A6 do plano de ação de 2026-11-30).
+- **Versão:** 1.1, 30/11/2026. A 1 saiu na A6; a 1.1 registra as variáveis criadas pela T6 no ajuste
+  921f174, confirmadas na revisão de interface da #35.
 
 ---
 
@@ -63,6 +64,7 @@ Nomes pela função, não pelo valor. Contraste medido contra o fundo indicado (
 | `--titulo-numero` | 32 px / 40 px | números do resumo de carga (RH) |
 | `--peso-normal` / `--peso-destaque` | 400 / 600 | dois pesos, nenhum outro |
 | `--altura-linha-texto` / `--altura-linha-titulo` | 1,5 / 1,25 | — |
+| `--altura-linha-destaque` | 28 px (1,75rem) | entrelinha fixa do `--texto-destaque` (título do cartão de holerite). Criada na T6 (921f174) |
 | `--largura-leitura` | 640 px | conteúdo do funcionário e formulários |
 | `--largura-rh` | 1200 px | conteúdo das telas do RH |
 
@@ -84,6 +86,15 @@ Margem lateral da página: `--margem-pagina-pequena` 16 px (< 600 px), `--margem
 | `--alvo-minimo` | 48 px | botão de ícone, link de ação, item tocável. **Vale 48 px**, não 44 (resolve a divergência entre as seções 8 e 13 da T2) |
 | `--altura-cabecalho` | 56 px; 64 px a partir de 1024 px | cabeçalho |
 | `--logo-altura-max` / `--logo-largura-max` | 32 × 160 px; 40 × 200 px a partir de 1024 px | área do logo |
+
+As três acima são redefinidas em `:root` dentro de `@media (min-width: 1024px)` no `variaveis.css`;
+nenhum componente repete os valores de 1024 px.
+
+| Variável | Valor | Uso |
+|---|---|---|
+| `--largura-botao-senha` | 88 px | botão "Mostrar"/"Ocultar" dentro do campo de senha; o recuo do texto do campo é `calc(var(--largura-botao-senha) + var(--espaco-2))` |
+| `--altura-esqueleto-titulo` | 20 px (1,25rem) | barra de título do esqueleto de carregamento |
+| `--altura-esqueleto-linha` | 14 px (0,875rem) | barra de texto do esqueleto de carregamento |
 | `--raio-controle` | 8 px | botão, campo, aviso |
 | `--raio-cartao` | 12 px | cartão, diálogo |
 | `--raio-etiqueta` | 999 px | etiqueta de situação |
@@ -92,7 +103,7 @@ Margem lateral da página: `--margem-pagina-pequena` 16 px (< 600 px), `--margem
 | `--foco` / `--foco-afastamento` | 2 px sólido `--cor-foco`, afastado 2 px | todo elemento interativo |
 | `--duracao-rapida` | 150 ms; 0 com `prefers-reduced-motion` | troca de estado. Nada se move só para enfeitar |
 
-**Novas nesta versão** (hoje são valores soltos na T6; viram variáveis):
+**Larguras de bloco** (`--largura-formulario` e `--largura-estado` já estão na T6, 921f174; `--largura-dialogo` entra com o RH):
 
 | Variável | Valor | Uso |
 |---|---|---|
