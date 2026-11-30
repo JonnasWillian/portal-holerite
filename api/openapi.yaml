@@ -18,7 +18,9 @@ info:
 
 
     Rotas de contexto, manifest, sessão e holerites: propostas pelo Front-end na T6 e simuladas em
-    web/simulacao-api; a implementação real é da T3 (sessão) e da T4 (holerites).
+    web/simulacao-api; implementadas na API pela T3, pela T4 e pelo alinhamento de contrato (T3b).
+    Além do contrato da T6, a API tem POST /api/sessao/rh (entrada do RH, R-01). Corpo de POST que
+    não é application/json recebe 415. O limite por IP (429) entra na T13.
 paths:
   /health:
     get:
@@ -141,6 +143,41 @@ paths:
           $ref: '#/components/responses/EmpresaSuspensa'
         '404':
           $ref: '#/components/responses/EnderecoNaoEncontrado'
+  /api/sessao/rh:
+    post:
+      summary: Entrar como RH (R-01), com e-mail e senha
+      description: >
+        Fora do contrato da T6. E-mail sem diferenciar maiúsculas. Mesmas respostas de POST
+        /api/sessao, com `perfil` igual a `rh`. Sem verificação em duas etapas por enquanto: ela
+        entra na T15 (CA12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email: { type: string, maxLength: 254 }
+                senha: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        '200':
+          description: Sessão criada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [perfil]
+                properties:
+                  perfil: { const: rh }
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '401':
+          $ref: '#/components/responses/CredenciaisInvalidas'
+        '403':
+          $ref: '#/components/responses/Proibido'
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
   /api/holerites:
     get:
       summary: Holerites publicados do próprio funcionário (F-10, CA2, CA9)
@@ -177,6 +214,8 @@ paths:
       description: >
         Holerite inexistente, de outro funcionário ou de outra empresa recebe exatamente a mesma
         resposta 404 (CA4, CA14). O PDF nunca fica em cache. Nome do arquivo sem nome nem CPF.
+        Se o conteúdo gravado não conferir com o SHA-256 do holerite, responde 500 e não entrega o
+        arquivo. Sessão de RH recebe 401, como sem sessão.
       parameters:
         - name: id
           in: path
