@@ -90,8 +90,8 @@ Back-end copia a mensagem do 400 para `api/src/contas/sessao.controller.ts`. Os 
   mudam junto.
 - O erro de campo vazio continua ligado ao campo por `aria-describedby`; o aviso de credencial
   continua recebendo o foco.
-- O texto maior não quebra nada em 320 px: o rótulo ocupa uma linha a partir de 320 px (24
-  caracteres).
+- O rótulo novo tem 24 caracteres. Pela estimativa, cabe numa linha em 320 px (16 px, peso 600,
+  em 288 px úteis). Ainda não foi renderizado; a revisão de interface da T3c confere.
 
 ---
 
