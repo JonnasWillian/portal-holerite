@@ -4,10 +4,11 @@ import type { Tabelas } from './tabelas.js';
 
 /**
  * Transação já presa a uma empresa: é o que repositórios e manipuladores recebem, nunca o pool.
- * Não enxerga `tarefa`, que fica fora do RLS (lista fechada): só o módulo banco lê e grava
- * tarefas, pelo executor e por `enfileirarTarefa`.
+ * Não enxerga as tabelas da plataforma fora do RLS (lista fechada): `tarefa`, que só o módulo
+ * banco lê e grava (executor e `enfileirarTarefa`), e `auditoria_administrador`, que é só do
+ * papel admin_plataforma.
  */
-export type Trx = Transaction<Omit<Tabelas, 'tarefa'>>;
+export type Trx = Transaction<Omit<Tabelas, 'tarefa' | 'auditoria_administrador'>>;
 
 /** Entrega a transação completa do módulo banco com o tipo restrito. Só muda o tipo. */
 export function restringir(trx: Transaction<Tabelas>): Trx {

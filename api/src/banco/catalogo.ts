@@ -8,9 +8,17 @@ import { type Kysely, sql } from 'kysely';
 export const TABELAS_DA_PLATAFORMA: readonly string[] = [
   'public.empresa',
   'public.tarefa',
+  // T5: comandos do administrador (ADR-007). Só o admin_plataforma lê e inclui; o app não a vê.
+  'public.auditoria_administrador',
   'public.kysely_migration',
   'public.kysely_migration_lock',
 ];
+
+/**
+ * Tabelas só de inclusão (CA10): nem app nem admin_plataforma podem ter UPDATE, DELETE ou
+ * TRUNCATE nelas, nem por coluna. Só o dono, que roda as migrações, pode.
+ */
+export const TABELAS_SO_DE_INCLUSAO: readonly string[] = ['public.registro_acesso', 'public.auditoria_administrador'];
 
 /** Funções SECURITY DEFINER revisadas pelo Tech Lead, qualificadas por schema (ainda nenhuma). */
 export const FUNCOES_SECURITY_DEFINER_REVISADAS: readonly string[] = [];
@@ -131,6 +139,19 @@ export async function conferirCatalogo(db: Kysely<unknown>): Promise<ProblemaDeC
     db,
   );
   for (const d of donos.rows) add(d.objeto, `pertence ao papel ${d.papel}`);
+
+  const soDeInclusao = await sql<{ tabela: string; existe: boolean; papel: string | null }>`
+    select t.nome as tabela, to_regclass(t.nome) is not null as existe, r.rolname as papel
+    from unnest(${[...TABELAS_SO_DE_INCLUSAO]}::text[]) as t(nome)
+    left join pg_roles r on r.rolname = any(${[...PAPEIS_SEM_BYPASS]}::text[])
+      and to_regclass(t.nome) is not null
+      and (has_table_privilege(r.oid, to_regclass(t.nome), 'UPDATE,DELETE,TRUNCATE')
+        or has_any_column_privilege(r.oid, to_regclass(t.nome), 'UPDATE'))
+    order by 1, 3`.execute(db);
+  for (const t of soDeInclusao.rows) {
+    if (!t.existe) add(t.tabela, 'tabela só de inclusão não existe');
+    else if (t.papel) add(t.tabela, `${t.papel} pode alterar ou apagar em tabela só de inclusão`);
+  }
 
   // Views e views materializadas rodam com o dono e ignoram o RLS, salvo security_invoker.
   const views = await sql<{ nome: string }>`
