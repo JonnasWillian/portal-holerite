@@ -82,6 +82,25 @@ export interface TabelaAuditoriaAdministrador {
   empresa_id: string | null;
 }
 
+export interface TabelaDocumento {
+  empresa_id: string;
+  id: Generated<string>;
+  funcionario_id: string;
+  competencia: string;
+  tipo: string;
+  tipo_rotulo: string;
+  sha256: string;
+  tamanho_bytes: number;
+  publicado_em: Date | null;
+  criado_em: Generated<Date>;
+}
+
+export interface TabelaDocumentoArquivo {
+  empresa_id: string;
+  documento_id: string;
+  conteudo: Buffer;
+}
+
 export interface Tabelas {
   empresa: TabelaEmpresa;
   tarefa: TabelaTarefa;
@@ -90,4 +109,6 @@ export interface Tabelas {
   sessao: TabelaSessao;
   registro_acesso: TabelaRegistroAcesso;
   auditoria_administrador: TabelaAuditoriaAdministrador;
+  documento: TabelaDocumento;
+  documento_arquivo: TabelaDocumentoArquivo;
 }

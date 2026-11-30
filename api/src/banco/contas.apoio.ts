@@ -1,6 +1,6 @@
 // Apoio dos testes de integração de contas e sessões (T3). Não entra no build (tsconfig.build.json).
 // Usa o papel dono, sujeito ao RLS forçado: grava dentro de comEmpresa, na empresa certa.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { gerarHashDeSenha } from '../contas/senha.js';
 import { comEmpresa } from './com-empresa.js';
@@ -76,9 +76,43 @@ export function criarApoioDeContas(urlDono = process.env.DATABASE_URL_DONO as st
       });
     },
 
+    /** Holerite com o PDF, gravados juntos (como a carga fará na T8). */
+    async documento(
+      empresaId: string,
+      funcionarioId: string,
+      dados: { competencia: string; tipo: string; tipoRotulo: string; conteudo: Buffer; publicado?: boolean },
+    ): Promise<string> {
+      return comEmpresa(dono, empresaId, async (trx) => {
+        const { id } = await trx
+          .insertInto('documento')
+          .values({
+            empresa_id: empresaId,
+            funcionario_id: funcionarioId,
+            competencia: dados.competencia,
+            tipo: dados.tipo,
+            tipo_rotulo: dados.tipoRotulo,
+            sha256: createHash('sha256').update(dados.conteudo).digest('hex'),
+            tamanho_bytes: dados.conteudo.length,
+            publicado_em: dados.publicado === false ? null : sql<Date>`now()`,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        await trx.insertInto('documento_arquivo').values({ empresa_id: empresaId, documento_id: id, conteudo: dados.conteudo }).execute();
+        return id;
+      });
+    },
+
+    /** Altera o conteúdo gravado sem atualizar o hash, para provar que ele não é entregue. */
+    async corromperArquivo(empresaId: string, documentoId: string): Promise<void> {
+      await comEmpresa(dono, empresaId, (trx) =>
+        trx.updateTable('documento_arquivo').set({ conteudo: Buffer.from('%PDF-alterado') }).where('documento_id', '=', documentoId).execute(),
+      );
+    },
+
     async fechar(): Promise<void> {
       for (const id of criadas) {
         await comEmpresa(dono, id, async (trx) => {
+          await trx.deleteFrom('documento').execute();
           await trx.deleteFrom('sessao').execute();
           await trx.deleteFrom('funcionario').execute();
           await trx.deleteFrom('usuario_rh').execute();

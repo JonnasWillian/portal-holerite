@@ -110,8 +110,86 @@ paths:
         '204': { description: Sessão encerrada (ou não havia sessão) }
         '403': { $ref: '#/components/responses/EmpresaSuspensa' }
         '404': { $ref: '#/components/responses/EnderecoNaoEncontrado' }
+  /api/holerites:
+    get:
+      summary: Holerites publicados do próprio funcionário (F-10, CA2, CA9)
+      description: >
+        Contrato do Front-end (T6). Só os do funcionário da sessão e só os publicados. Ordem: do mais
+        recente ao mais antigo por competência; na mesma competência, 13º 2ª parcela, 13º 1ª
+        parcela, mensal, adiantamento (tipos desconhecidos depois). Sem holerite: lista vazia (200),
+        nunca 404. Sem paginação na fatia 1. Sessão de RH não lista holerites (401).
+      responses:
+        '200':
+          description: Lista, possivelmente vazia
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'no-store' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itens]
+                additionalProperties: false
+                properties:
+                  itens:
+                    type: array
+                    items: { $ref: '#/components/schemas/Holerite' }
+        '401': { $ref: '#/components/responses/SessaoAusente' }
+        '403': { $ref: '#/components/responses/ContaDesativadaOuEmpresaSuspensa' }
+        '404': { $ref: '#/components/responses/EnderecoNaoEncontrado' }
+  /api/holerites/{id}/pdf:
+    get:
+      summary: PDF do holerite, idêntico byte a byte ao gravado (CA3)
+      description: >
+        Contrato do Front-end (T6). Holerite inexistente, não publicado, de outro funcionário ou de
+        outra empresa recebe exatamente a mesma resposta 404 (CA4, CA14), inclusive com id
+        malformado. O PDF nunca fica em cache. Nome do arquivo sem nome nem CPF. Se o conteúdo
+        gravado não conferir com o SHA-256 do holerite, responde 500 e não entrega o arquivo.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: download
+          in: query
+          required: false
+          description: '`1` pede `Content-Disposition: attachment` ("Baixar"); sem ele, `inline` ("Abrir").'
+          schema: { type: string, enum: ['1'] }
+      responses:
+        '200':
+          description: O arquivo
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'inline; filename="holerite-2026-11-mensal.pdf"' }
+            Cache-Control:
+              schema: { type: string, example: 'no-store' }
+            X-Content-Type-Options:
+              schema: { type: string, example: nosniff }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/SessaoAusente' }
+        '403': { $ref: '#/components/responses/ContaDesativadaOuEmpresaSuspensa' }
+        '404': { $ref: '#/components/responses/NaoEncontrado' }
 components:
   schemas:
+    Holerite:
+      type: object
+      required: [id, competencia, tipo, tipoRotulo]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid, description: Opaco; não revela ordem nem quantidade. }
+        competencia: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+        tipo:
+          description: >
+            Código do tipo. Conhecidos: mensal, adiantamento, decimo-terceiro-1, decimo-terceiro-2.
+            A lista final vem do formato padrão (T23).
+          type: string
+          example: mensal
+        tipoRotulo:
+          description: Rótulo vindo do índice da carga; a interface o usa só para tipo desconhecido.
+          type: string
+          example: Mensal
     Conta:
       type: object
       required: [tipo, nome]
@@ -138,6 +216,17 @@ components:
               campo: { type: string }
               mensagem: { type: string }
   responses:
+    NaoEncontrado:
+      description: Recurso inexistente ou de outra pessoa ou empresa; corpo idêntico nos dois casos.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: about:blank }
+              title: { const: Não encontrado }
+              status: { const: 404 }
     SessaoAberta:
       description: Sessão aberta; Set-Cookie __Host-sessao com validade de 12 horas
       content:

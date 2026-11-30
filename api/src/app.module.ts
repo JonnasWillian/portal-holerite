@@ -4,6 +4,7 @@ import { Banco, BancoModule } from './banco/index.js';
 import type { Config } from './config/config.js';
 import { ConfigModule } from './config/config.module.js';
 import { ContasModule } from './contas/contas.module.js';
+import { DocumentosModule } from './documentos/documentos.module.js';
 import { ContextoController } from './empresa-pelo-endereco/contexto.controller.js';
 import { exigirSubdominio } from './empresa-pelo-endereco/exigir-subdominio.js';
 import { resolverEmpresa } from './empresa-pelo-endereco/resolver-empresa.js';
@@ -15,7 +16,7 @@ export class AppModule {
   static com(config: Config): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.com(config), BancoModule, ContasModule],
+      imports: [ConfigModule.com(config), BancoModule, ContasModule, DocumentosModule],
       controllers: [SaudeController, ContextoController],
     };
   }

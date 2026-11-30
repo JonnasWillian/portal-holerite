@@ -63,7 +63,7 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
 - Empresa que não existe recebe o mesmo 404 de um endereço inválido; empresa suspensa recebe
   "Acesso suspenso. Procure o RH da sua empresa." em toda rota (CA16).
 - `PROXY_CONFIAVEL` (padrão `loopback`) define o `trust proxy` do Express.
-- Pendências: bloqueio por tentativas e limite por IP (T13), primeiro acesso (T11), recuperação
+- Pendências da T3: bloqueio por tentativas e limite por IP (T13), primeiro acesso (T11), recuperação
   (T14) e verificação em duas etapas do RH (T15): o RH entra só com e-mail e senha por enquanto.
 
 ## Isolamento entre empresas (T19)
@@ -96,3 +96,17 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
   conexão do papel `admin_plataforma`. O `app` não enxerga essa tabela.
 
 O CI (`.github/workflows/ci.yml`) roda lint, tipos, unidade, integração com PostgreSQL 18, build e E2E.
+
+## Holerites: lista e PDF (T4)
+
+- `GET /api/holerites` lista só os holerites publicados do funcionário da sessão, do mais recente
+  ao mais antigo. `GET /api/holerites/{id}/pdf` devolve o PDF byte a byte (`?download=1` para
+  baixar). Holerite de outra pessoa ou de outra empresa responde igual a um inexistente (404).
+- Metadados em `documento` e conteúdo em `documento_arquivo` (bytea), as duas com RLS. O conteúdo
+  passa pela interface `ArquivosDeDocumento` (`api/src/documentos/arquivos-de-documento.ts`), que
+  troca de implementação se os PDFs saírem do banco (ADR-009). O SHA-256 gravado é conferido a
+  cada download.
+- A semente local grava 3 holerites fictícios para a funcionária de `horizon` e 1 para o de `demo`.
+  Os PDFs ficam em `api/semente-local/holerites/` e são gerados por
+  `node api/semente-local/gerar-pdfs.mjs`. Todos os dados são inventados.
+- Carga, publicação e versões são da T7, T8 e T9.
