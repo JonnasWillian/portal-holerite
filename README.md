@@ -80,4 +80,19 @@ Em produção, `DOMINIO_BASE` não pode ser local (a API recusa iniciar) e o coo
 - Tarefas em segundo plano: `enfileirarTarefa(trx, tipo)` dentro de `comEmpresa` grava a empresa da
   transação; o executor roda o manipulador dentro dessa empresa.
 
+## Auditoria (T5)
+
+- Tudo é só de inclusão: nenhum papel além do `dono` tem UPDATE, DELETE ou TRUNCATE nas tabelas de
+  auditoria, e o teste de catálogo reprova quem conceder (CA10).
+- `registro_acesso` é tabela de empresa (RLS): acessos e ações dentro de uma empresa, inclusive as do
+  administrador sobre ela. Grave com `registrarAcesso(trx, { evento, resultado, ator, alvo?, ip? })`
+  dentro de `comEmpresa`; a empresa e a data vêm da transação e do banco. Eventos no formato
+  `recurso.acao` (ex.: `sessao.entrada`). Só ids e códigos: nada de CPF, nome ou texto livre.
+- O registro faz parte da transação: para registrar uma falha (senha errada), grave numa transação
+  que termine sem lançar erro.
+- `auditoria_administrador` é tabela da plataforma (ADR-007), fora do RLS: todo comando do
+  administrador, com o operador e a marca de simulação. Grave com
+  `registrarAcaoDoAdministrador(db, { acao, resultado, operador, simulacao, empresaId? })` usando a
+  conexão do papel `admin_plataforma`. O `app` não enxerga essa tabela.
+
 O CI (`.github/workflows/ci.yml`) roda lint, tipos, unidade, integração com PostgreSQL 18, build e E2E.

@@ -54,10 +54,40 @@ export interface TabelaSessao {
   expira_em: Date;
 }
 
+export type ResultadoDeAuditoria = 'sucesso' | 'falha';
+export type TipoDeAtor = 'funcionario' | 'rh' | 'administrador' | 'sistema' | 'anonimo';
+
+/** Tabela de empresa (RLS), só de inclusão: o app tem SELECT e INSERT, nunca UPDATE nem DELETE. */
+export interface TabelaRegistroAcesso {
+  empresa_id: string;
+  id: Generated<string>;
+  ocorrido_em: Generated<Date>;
+  evento: string;
+  resultado: ResultadoDeAuditoria;
+  ator_tipo: TipoDeAtor;
+  ator_id: string | null;
+  alvo_tipo: string | null;
+  alvo_id: string | null;
+  ip: string | null;
+}
+
+/** Tabela da plataforma (fora do RLS), só de inclusão e só do admin_plataforma (ADR-007). */
+export interface TabelaAuditoriaAdministrador {
+  id: Generated<string>;
+  ocorrido_em: Generated<Date>;
+  operador: string;
+  acao: string;
+  resultado: ResultadoDeAuditoria;
+  simulacao: boolean;
+  empresa_id: string | null;
+}
+
 export interface Tabelas {
   empresa: TabelaEmpresa;
   tarefa: TabelaTarefa;
   funcionario: TabelaFuncionario;
   usuario_rh: TabelaUsuarioRh;
   sessao: TabelaSessao;
+  registro_acesso: TabelaRegistroAcesso;
+  auditoria_administrador: TabelaAuditoriaAdministrador;
 }

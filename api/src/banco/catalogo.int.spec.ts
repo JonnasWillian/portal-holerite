@@ -76,6 +76,25 @@ describe('papéis e catálogo do banco (PostgreSQL real)', () => {
     expect(problemas).toEqual([]);
   });
 
+  it('T5: as tabelas de auditoria são só de inclusão para app e admin_plataforma', async () => {
+    const problemas = await semDeixarRastro(async (db) => {
+      await sql`grant update on registro_acesso to app`.execute(db);
+      await sql`grant delete on auditoria_administrador to admin_plataforma`.execute(db);
+      // UPDATE concedido numa coluna só também altera o registro.
+      await sql`grant update (resultado) on auditoria_administrador to app`.execute(db);
+    });
+    expect(problemas.map((p) => `${p.objeto}: ${p.problema}`)).toEqual([
+      'public.auditoria_administrador: admin_plataforma pode alterar ou apagar em tabela só de inclusão',
+      'public.auditoria_administrador: app pode alterar ou apagar em tabela só de inclusão',
+      'public.registro_acesso: app pode alterar ou apagar em tabela só de inclusão',
+    ]);
+
+    const semTabela = await semDeixarRastro(async (db) => {
+      await sql`drop table auditoria_administrador`.execute(db);
+    });
+    expect(semTabela).toEqual([{ objeto: 'public.auditoria_administrador', problema: 'tabela só de inclusão não existe' }]);
+  });
+
   it('(5) o catálogo reprova cada esquecimento', async () => {
     const problemas = await semDeixarRastro(async (db) => {
       await sql`create table t19_sem_empresa (id uuid primary key)`.execute(db);
