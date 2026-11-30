@@ -194,7 +194,7 @@ corpo, 16 px em erro de campo e etiqueta, 48 px em página de estado. Sempre dec
 - Erro: o que houve e o que fazer, sem culpar. Ação destrutiva: diz o que muda e o botão repete o
   verbo.
 - Formatos: data `30/11/2026`; data e hora `30/11/2026 às 14:05`; competência `Novembro de 2026`;
-  CPF `111.444.777-35` (mascarado no RH: `***.444.777-**`); moeda `R$ 1.234,56`; números com ponto
+  CPF `000.000.000-00` (mascarado no RH: `***.000.000-**`); moeda `R$ 1.234,56`; números com ponto
   de milhar (`1.250`).
 - Textos já aprovados (T2) estão em `web/src/textos.ts`. Texto novo entra lá, com o código da tela.
 - Exemplos em documento e protótipo usam só dados fictícios (empresa "Empresa Exemplo", pessoas
