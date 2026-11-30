@@ -5,6 +5,12 @@ import { comEmpresa, type Trx } from './com-empresa.js';
 import { criarKysely } from './conexao.js';
 import { executarProximaTarefa, type Manipulador, type OpcoesDoExecutor, type ResultadoDaTarefa } from './tarefas.js';
 
+export interface EmpresaDoEndereco {
+  id: string;
+  nome: string;
+  situacao: 'ativa' | 'suspensa';
+}
+
 /**
  * Único dono do pool da aplicação. Dados de empresa só se acessam por `comEmpresa`; o pool nunca
  * sai daqui.
@@ -27,6 +33,19 @@ export class Banco implements OnModuleDestroy {
     opcoes?: OpcoesDoExecutor,
   ): Promise<ResultadoDaTarefa | null> {
     return executarProximaTarefa(this.db, manipuladores, opcoes);
+  }
+
+  /**
+   * Empresa do endereço de acesso. Lê só colunas da plataforma (o app não tem acesso às demais) e
+   * roda fora de comEmpresa, porque é ela que diz qual empresa a requisição vai usar.
+   */
+  async empresaDoEndereco(subdominio: string): Promise<EmpresaDoEndereco | null> {
+    const empresa = await this.db
+      .selectFrom('empresa')
+      .select(['id', 'nome', 'situacao'])
+      .where('subdominio', '=', subdominio)
+      .executeTakeFirst();
+    return empresa ?? null;
   }
 
   async verificarConexao(): Promise<void> {

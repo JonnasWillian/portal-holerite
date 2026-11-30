@@ -6,6 +6,12 @@ export interface Config {
   /** Domínio sob o qual ficam os subdomínios das empresas (ADR-008). */
   dominioBase: string;
   databaseUrlApp: string;
+  /**
+   * Proxies em que a API confia para X-Forwarded-For e X-Forwarded-Proto (trust proxy do Express):
+   * o Caddy na produção e o Vite no local, os dois na mesma máquina. Aceita a sintaxe do Express
+   * ("loopback", lista de IPs/CIDR) ou um número de saltos. O Host nunca vem desses cabeçalhos.
+   */
+  proxyConfiavel: string | number;
 }
 
 export const CONFIG = Symbol('CONFIG');
@@ -46,7 +52,10 @@ export function carregarConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error('PORTA inválida');
   }
 
-  return { ambiente, porta, dominioBase, databaseUrlApp: obrigatoria(env, 'DATABASE_URL_APP') };
+  const proxy = env.PROXY_CONFIAVEL?.trim() || 'loopback';
+  const proxyConfiavel = /^\d+$/.test(proxy) ? Number(proxy) : proxy;
+
+  return { ambiente, porta, dominioBase, databaseUrlApp: obrigatoria(env, 'DATABASE_URL_APP'), proxyConfiavel };
 }
 
 /**

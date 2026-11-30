@@ -77,6 +77,12 @@ jobs:
       - run: npm ci
       - name: Banco (papéis dono e app, migrações)
         run: npm run banco:preparar
+      - name: Semente local (empresas horizon e demo, contas fictícias)
+        run: npm run banco:semente-local
+        env:
+          # Valores fictícios, só do CI.
+          SEMENTE_RH_EMAIL: rh@exemplo.test
+          SEMENTE_SENHA: senha-ficticia-do-ci
       # O Playwright fica no workspace e2e (não na raiz): o comando precisa rodar nele.
       - run: npm exec -w e2e -- playwright install --with-deps chromium
       - name: E2E
