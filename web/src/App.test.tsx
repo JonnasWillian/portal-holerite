@@ -30,7 +30,8 @@ describe('App: empresa pelo endereço e rotas', () => {
     });
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Meus holerites' })).toBeTruthy();
-    expect(window.location.pathname).toBe('/');
+    // O endereço passa de /entrar para / num useEffect, que pode rodar depois de a tela aparecer.
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
     expect(screen.getByRole('link', { name: 'Horizon' }).querySelector('img')?.getAttribute('alt')).toBe('Horizon');
     expect(screen.getByRole('button', { name: 'Sair' })).toBeTruthy();
   });

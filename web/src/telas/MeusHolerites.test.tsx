@@ -32,7 +32,7 @@ describe('F-10 Meus holerites', () => {
     expect(within(listas[0]).getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Abrir holerite de Novembro de 2026, Mensal (abre em nova aba)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Baixar holerite de Dezembro de 2025, 13º salário – 2ª parcela' })).toBeTruthy();
-    expect(document.title).toBe('Meus holerites – Horizon');
+    await waitFor(() => expect(document.title).toBe('Meus holerites – Horizon'));
   });
 
   it('vazio (CA9): "Nenhum holerite disponível ainda"', async () => {
