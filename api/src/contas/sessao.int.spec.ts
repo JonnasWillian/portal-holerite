@@ -214,7 +214,7 @@ describe('entrar como funcionário (F-02)', () => {
       title: 'Requisição inválida',
       status: 400,
       campos: [
-        { campo: 'identificador', mensagem: 'Informe seu CPF ou sua matrícula.' },
+        { campo: 'identificador', mensagem: 'Informe seu CPF, sua matrícula ou seu e-mail.' },
         { campo: 'senha', mensagem: 'Informe sua senha.' },
       ],
     });

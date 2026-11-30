@@ -92,7 +92,7 @@ paths:
         '404':
           $ref: '#/components/responses/EnderecoNaoEncontrado'
     post:
-      summary: Entrar como funcionário (F-02), com CPF ou matrícula e senha
+      summary: Entrar como funcionário (F-02), com CPF, matrícula ou e-mail e senha
       description: >
         `identificador` é o CPF (com ou sem pontuação), a matrícula ou o e-mail cadastrado, como
         digitado; o servidor normaliza. Com `@` é sempre e-mail, sem diferenciar maiúsculas (aprovado

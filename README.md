@@ -81,7 +81,7 @@ contas: `API_SIMULADA=0 npm run test:e2e`.
 ## Contas e sessão (T3)
 
 - Contrato em `api/openapi.yaml`, o mesmo da interface (T6): `POST /api/sessao` para o funcionário
-  (CPF ou matrícula), `POST /api/sessao/rh` para o RH (e-mail), `GET /api/sessao` (`{perfil}`) e
+  (CPF, matrícula ou e-mail), `POST /api/sessao/rh` para o RH (e-mail), `GET /api/sessao` (`{perfil}`) e
   `DELETE /api/sessao`. Erros na RFC 9457, com `type` `urn:portal-holerite:problema:*`.
   `GET /api/contexto` e `GET /api/manifest.webmanifest` trazem o nome da empresa (logo: T25).
 - Funcionário entra com CPF, matrícula ou e-mail (aprovado em 2026-11-29); RH entra com e-mail. Com `@`, o
