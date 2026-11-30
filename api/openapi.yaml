@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: Portal do colaborador — API
+  version: 0.1.0
+  description: >
+    A empresa é identificada pelo subdomínio do endereço (cabeçalho Host), nunca pelo corpo ou
+    pelos parâmetros. Toda rota sob /api exige um subdomínio de empresa válido.
+paths:
+  /health:
+    get:
+      summary: Saúde da aplicação e do banco
+      description: Não exige subdomínio. Usada pelo monitoramento e pelo proxy.
+      responses:
+        '200':
+          description: Aplicação e banco no ar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { const: ok }
+        '503':
+          description: Banco indisponível
+  /api/contexto:
+    get:
+      summary: Subdomínio de empresa em que a interface foi aberta
+      responses:
+        '200':
+          description: Endereço de empresa reconhecido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subdominio]
+                properties:
+                  subdominio: { type: string, example: horizon }
+        '404':
+          $ref: '#/components/responses/EnderecoNaoEncontrado'
+components:
+  responses:
+    EnderecoNaoEncontrado:
+      description: >
+        O endereço não é de uma empresa (domínio base sem subdomínio, nome reservado, outro
+        domínio). Corpo idêntico em todos os casos, sem revelar o motivo.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status]
+            properties:
+              type: { const: about:blank }
+              title: { const: Endereço não encontrado }
+              status: { const: 404 }

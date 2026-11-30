@@ -1,0 +1,35 @@
+{
+  "name": "@portal-holerite/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch --env-file ../.env",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:unidade": "vitest run --config vitest.unidade.config.ts",
+    "test:integracao": "vitest run --config vitest.integracao.config.ts",
+    "migrar": "nest build && node dist/banco/migrar.js",
+    "banco:preparar": "nest build && node dist/banco/preparar-banco-local.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "kysely": "0.29.9",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/testing": "12.6.3",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
