@@ -34,7 +34,7 @@ const AvisoDoEnvio = forwardRef<HTMLDivElement, { erro: ErroDeEnvio }>(function 
   );
 });
 
-/** F-02 Entrar (funcionário): CPF ou matrícula e senha. */
+/** F-02 Entrar (funcionário): CPF, matrícula ou e-mail e senha (T3c, #10). */
 export function Entrar({ aviso }: { aviso: AvisoDeEntrada | null }) {
   const { empresa, aoEntrar, aoFalhaGeral } = useAplicacao();
   useTituloDaJanela(tituloDaJanela(T.titulo, empresa.nome));
@@ -110,7 +110,9 @@ export function Entrar({ aviso }: { aviso: AvisoDeEntrada | null }) {
             autoComplete="username"
             inputMode="text"
             autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
+            maxLength={254}
             value={identificador}
             onChange={(e) => setIdentificador(e.target.value)}
             erro={erros.identificador}
