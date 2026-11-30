@@ -324,14 +324,14 @@ a.logo {
 }
 
 .campo-senha .campo__entrada {
-  padding-right: 96px;
+  padding-right: calc(var(--largura-botao-senha) + var(--espaco-2));
 }
 
 .campo-senha__botao {
   position: absolute;
   top: 0;
   right: 0;
-  min-width: 88px;
+  min-width: var(--largura-botao-senha);
   height: var(--altura-controle);
   border: 0;
   border-radius: var(--raio-controle);
@@ -442,7 +442,7 @@ a.logo {
 .cartao-holerite__competencia {
   font-size: var(--texto-destaque);
   font-weight: var(--peso-destaque);
-  line-height: 1.75rem;
+  line-height: var(--altura-linha-destaque);
 }
 
 .cartao-holerite__tipo {
@@ -478,12 +478,12 @@ a.logo {
 
 .esqueleto--titulo {
   width: 60%;
-  height: 1.25rem;
+  height: var(--altura-esqueleto-titulo);
 }
 
 .esqueleto--linha {
   width: 35%;
-  height: 0.875rem;
+  height: var(--altura-esqueleto-linha);
   margin-top: var(--espaco-2);
 }
 
@@ -523,7 +523,7 @@ a.logo {
 
 .pagina-estado {
   width: 100%;
-  max-width: 30rem;
+  max-width: var(--largura-estado);
   margin: 0 auto;
   padding: var(--espaco-8) var(--espaco-6);
   text-align: center;
@@ -552,7 +552,7 @@ a.logo {
   color: var(--cor-texto-secundario);
 }
 
-/* Média: margens maiores; F-02 em cartão de até 440px; ações do cartão à direita. */
+/* Média: margens maiores; F-02 em cartão de até --largura-formulario; ações do cartão à direita. */
 @media (min-width: 600px) {
   .cabecalho__interno,
   .faixa-conexao:not(:empty) {
@@ -568,7 +568,7 @@ a.logo {
   }
 
   .formulario-cartao {
-    max-width: 27.5rem;
+    max-width: var(--largura-formulario);
     margin: 0 auto;
     padding: var(--espaco-8) var(--espaco-6);
     background: var(--cor-fundo);
@@ -600,17 +600,12 @@ a.logo {
   }
 }
 
-/* Grande: cabeçalho de 64px, logo até 40 x 200px, H1 de 28px. */
+/* Grande: margens maiores e H1 de 28px. Cabeçalho de 64px e logo até 40 x 200px vêm da
+ * redefinição das variáveis em variaveis.css. */
 @media (min-width: 1024px) {
   .cabecalho__interno {
-    min-height: 4rem;
     padding-left: var(--margem-pagina-grande);
     padding-right: var(--margem-pagina-grande);
-  }
-
-  .logo__imagem {
-    max-height: 2.5rem;
-    max-width: 12.5rem;
   }
 
   h1 {

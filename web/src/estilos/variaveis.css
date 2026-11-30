@@ -49,10 +49,13 @@
   --titulo-numero: 2rem;        /* 32px / 40px: números do resumo de carga */
   --altura-linha-texto: 1.5;
   --altura-linha-titulo: 1.25;
+  --altura-linha-destaque: 1.75rem; /* 28px: entrelinha do --texto-destaque (título de cartão) */
   --peso-normal: 400;
   --peso-destaque: 600;
   --largura-leitura: 40rem;     /* 640px: largura máxima do conteúdo do funcionário e dos formulários */
   --largura-rh: 75rem;          /* 1200px: largura máxima das telas do RH */
+  --largura-formulario: 27.5rem; /* 440px: cartão de formulário do funcionário a partir de 600px */
+  --largura-estado: 30rem;      /* 480px: página de estado (suspensa, não encontrada) */
 
   /* Espaçamento: base 4px */
   --espaco-1: 0.25rem;  /* 4 */
@@ -69,9 +72,12 @@
   /* Tamanhos */
   --altura-controle: 3rem;        /* 48px: botões e campos (alvo de toque) */
   --alvo-minimo: 3rem;            /* 48px: botão de ícone, item de lista tocável */
-  --altura-cabecalho: 3.5rem;     /* 56px; 64px a partir de 1024px */
-  --logo-altura-max: 2rem;        /* 32px; 40px a partir de 1024px */
-  --logo-largura-max: 10rem;      /* 160px; 200px a partir de 1024px */
+  --altura-cabecalho: 3.5rem;     /* 56px; 64px a partir de 1024px (redefinida abaixo) */
+  --logo-altura-max: 2rem;        /* 32px; 40px a partir de 1024px (redefinida abaixo) */
+  --logo-largura-max: 10rem;      /* 160px; 200px a partir de 1024px (redefinida abaixo) */
+  --largura-botao-senha: 88px;    /* botão "Mostrar"/"Ocultar" dentro do campo de senha */
+  --altura-esqueleto-titulo: 1.25rem;  /* 20px: linha de título do esqueleto de carregamento */
+  --altura-esqueleto-linha: 0.875rem;  /* 14px: linha de texto do esqueleto de carregamento */
 
   /* Formas */
   --raio-controle: 0.5rem;   /* 8 */
@@ -89,6 +95,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root { --duracao-rapida: 0ms; }
+}
+
+/* Grande (>= 1024px): cabeçalho de 64px e logo até 40 x 200px. */
+@media (min-width: 1024px) {
+  :root {
+    --altura-cabecalho: 4rem;     /* 64px */
+    --logo-altura-max: 2.5rem;    /* 40px */
+    --logo-largura-max: 12.5rem;  /* 200px */
+  }
 }
 
 /* Pontos de quebra (não dá para usar variável em @media; documentado aqui):
