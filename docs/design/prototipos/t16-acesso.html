@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTÓTIPO · T16 primeiro acesso, nova senha e link vencido – Empresa Exemplo</title>
+<link rel="stylesheet" href="variaveis.css">
+<link rel="stylesheet" href="prototipo.css">
+</head>
+<body>
+<!-- Ícones Lucide (lucide.dev), licença ISC. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+</svg>
+<p class="marca-prototipo">Protótipo A6 · T16 · três telas empilhadas para conferência · dados fictícios</p>
+
+<p class="rotulo-quadro">F-03.2 Digite o código</p>
+<header class="cabecalho"><div class="cabecalho__interno"><span class="logo"><span class="logo__simbolo" aria-hidden="true">E</span>Empresa Exemplo</span></div></header>
+<main class="conteudo">
+  <div class="formulario-cartao">
+    <p class="sobretitulo">Holerites da Empresa Exemplo</p>
+    <h1>Digite o código</h1>
+    <div class="aviso aviso--informacao" role="status"><svg class="icone"><use href="#i-info"/></svg><p>Se houver um acesso a criar com esses dados, enviamos um código de 6 dígitos para o e-mail cadastrado pelo RH.</p></div>
+    <div class="campo">
+      <label class="campo__rotulo" for="codigo">Código</label>
+      <input class="campo__entrada campo__entrada--codigo" id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="codigo-ajuda">
+      <p class="campo__ajuda" id="codigo-ajuda">O código vale por {validade}. Confira também a caixa de spam.</p>
+    </div>
+    <button class="botao botao--principal botao--largo">Confirmar código</button>
+    <div class="acoes-secundarias">
+      <button class="botao-texto" aria-disabled="true">Enviar outro código em 42 s</button>
+      <a class="botao-texto" href="#">Usar outro CPF ou matrícula</a>
+    </div>
+  </div>
+</main>
+<footer class="rodape">Precisa de ajuda? Procure o RH da sua empresa.</footer>
+
+<p class="rotulo-quadro">F-05 Crie uma nova senha</p>
+<header class="cabecalho"><div class="cabecalho__interno"><span class="logo"><span class="logo__simbolo" aria-hidden="true">E</span>Empresa Exemplo</span></div></header>
+<main class="conteudo">
+  <div class="formulario-cartao">
+    <p class="sobretitulo">Holerites da Empresa Exemplo</p>
+    <h1>Crie uma nova senha</h1>
+    <div class="campo">
+      <label class="campo__rotulo" for="senha">Nova senha</label>
+      <div class="campo-senha"><input class="campo__entrada" id="senha" type="password" autocomplete="new-password" aria-describedby="senha-regra"><button class="campo-senha__botao" aria-pressed="false">Mostrar</button></div>
+      <p class="campo__ajuda" id="senha-regra">Use pelo menos 8 caracteres.</p>
+    </div>
+    <button class="botao botao--principal botao--largo">Salvar nova senha</button>
+  </div>
+</main>
+<footer class="rodape">Precisa de ajuda? Procure o RH da sua empresa.</footer>
+
+<p class="rotulo-quadro">G-07 Link não vale mais (recuperação)</p>
+<header class="cabecalho"><div class="cabecalho__interno"><span class="logo"><span class="logo__simbolo" aria-hidden="true">E</span>Empresa Exemplo</span></div></header>
+<main class="conteudo">
+  <div class="pagina-estado">
+    <svg class="icone icone--48"><use href="#i-relogio"/></svg>
+    <h1>Este link não vale mais</h1>
+    <p>Links de recuperação valem 30 minutos e só podem ser usados uma vez. Peça um novo.</p>
+    <a class="botao botao--principal botao--largo" href="#">Pedir novo link</a>
+  </div>
+</main>
+
+<p class="rotulo-quadro">G-05 Abrir o portal sem conexão (tela inteira, sem cabeçalho)</p>
+<main class="conteudo" style="background:var(--cor-fundo)">
+  <div class="pagina-estado">
+    <svg class="icone icone--48"><use href="#i-wifi-off"/></svg>
+    <h1>Sem conexão com a internet</h1>
+    <p>Confira sua conexão e tente de novo.</p>
+    <button class="botao botao--principal botao--largo">Tentar de novo</button>
+  </div>
+</main>
+</body>
+</html>

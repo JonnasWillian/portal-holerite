@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTÓTIPO · R-04 Carga, direção B – RH – Empresa Exemplo</title>
+<link rel="stylesheet" href="variaveis.css">
+<link rel="stylesheet" href="prototipo.css">
+</head>
+<body>
+<!-- Ícones Lucide (lucide.dev), licença ISC. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+</svg>
+<p class="marca-prototipo">Protótipo A6 · direção B (assistente em 3 passos) · dados fictícios</p>
+<header class="cabecalho">
+  <div class="cabecalho__interno">
+    <a class="logo" href="#"><span class="logo__simbolo" aria-hidden="true">E</span>Empresa Exemplo</a>
+    <nav class="nav-rh" aria-label="Área do RH">
+      <a href="#" aria-current="page">Holerites</a>
+      <a href="#">Funcionários</a>
+    </nav>
+    <div class="cabecalho__fim">
+      <span class="cabecalho__usuario">Carla Exemplo</span>
+      <button class="botao-texto botao-menu" aria-expanded="false"><svg class="icone"><use href="#i-menu"/></svg>&nbsp;Menu</button>
+      <button class="botao-texto">Sair</button>
+    </div>
+  </div>
+</header>
+<main class="conteudo-rh" id="conteudo">
+  <ol class="passos" aria-label="Etapas da carga">
+    <li class="feito">1 Enviar</li>
+    <li aria-current="step">2 Conferir</li>
+    <li>3 Publicar</li>
+  </ol>
+  <div class="linha-titulo">
+    <div>
+      <h1>Conferir a carga de Novembro de 2026</h1>
+      <p class="metadados"><span>Enviada em 30/11/2026 às 14:05</span><span class="sep" aria-hidden="true">·</span><span class="arquivo">holerites-nov-2026.zip</span></p>
+    </div>
+    <button class="botao botao--principal">Continuar para publicar</button>
+  </div>
+  <div class="abas" role="tablist" aria-label="Grupos da carga">
+    <button role="tab" aria-selected="true">Pendências (3)</button>
+    <button role="tab" aria-selected="false">Recusados (1)</button>
+    <button role="tab" aria-selected="false">Substituições (2)</button>
+    <button role="tab" aria-selected="false">Prontos (37)</button>
+  </div>
+  <div role="tabpanel">
+    <table class="tabela">
+      <caption class="vh">Pendências da carga</caption>
+      <thead><tr><th scope="col" class="num">Linha</th><th scope="col">Matrícula</th><th scope="col">CPF</th><th scope="col">Motivo</th><th scope="col">Como resolver</th></tr></thead>
+      <tbody>
+        <tr><td class="num">12</td><td>4410</td><td class="cpf">***.444.777-**</td><td>Funcionário não encontrado nesta empresa</td><td>Cadastre o funcionário em <a href="#">Funcionários</a> e envie estes holerites numa nova carga.</td></tr>
+        <tr><td class="num">27</td><td>3017</td><td class="cpf">***.181.920-**</td><td>Matrícula e CPF não batem</td><td>Confira a matrícula e o CPF no índice e envie de novo.</td></tr>
+        <tr><td class="num">33</td><td>5120</td><td class="cpf">***.020.310-**</td><td>PDF citado no índice não está no ZIP</td><td>Inclua o arquivo no ZIP e envie de novo.</td></tr>
+      </tbody>
+    </table>
+    <ul class="cartoes">
+      <li><p class="principal">Matrícula 4410 · linha 12</p><p class="apoio">CPF ***.444.777-**</p><p>Funcionário não encontrado nesta empresa</p></li>
+      <li><p class="principal">Matrícula 3017 · linha 27</p><p class="apoio">CPF ***.181.920-**</p><p>Matrícula e CPF não batem</p></li>
+      <li><p class="principal">Matrícula 5120 · linha 33</p><p class="apoio">CPF ***.020.310-**</p><p>PDF citado no índice não está no ZIP</p></li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>
