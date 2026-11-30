@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CONTAS, CPF_FICTICIO, SENHA_DEMO, SENHA_HORIZON } from './dados';
+import { CONTAS, CPF_FICTICIO, EMAIL_FICTICIO, SENHA_DEMO, SENHA_HORIZON } from './dados';
 import { criarSimulacao } from './simulacao';
 
 let servidor: Server;
@@ -129,6 +129,22 @@ describe('simulação da API (contrato de api/openapi.yaml)', () => {
     expect(errada.status).toBe(401);
     expect(errada.corpo.equals(inexistente.corpo)).toBe(true);
     expect((await pedir('POST', '/api/sessao', { corpo: { identificador: '' } })).status).toBe(400);
+  });
+
+  it('login por e-mail (T3c), como a API: sem diferenciar maiúsculas, sem espaços nas pontas, só na empresa do endereço', async () => {
+    await entrar('horizon', EMAIL_FICTICIO, SENHA_HORIZON);
+    await entrar('horizon', `  ${EMAIL_FICTICIO.toUpperCase()} `, SENHA_HORIZON);
+    const naDemo = await pedir('POST', '/api/sessao', { empresa: 'demo', corpo: { identificador: EMAIL_FICTICIO, senha: SENHA_DEMO } });
+    const inexistente = await pedir('POST', '/api/sessao', { corpo: { identificador: 'ninguem@exemplo.test', senha: SENHA_HORIZON } });
+    const senhaErrada = await pedir('POST', '/api/sessao', { corpo: { identificador: EMAIL_FICTICIO, senha: 'errada' } });
+    expect(naDemo.status).toBe(401);
+    expect(inexistente.status).toBe(401);
+    expect(senhaErrada.status).toBe(401);
+    expect(inexistente.corpo.equals(senhaErrada.corpo)).toBe(true);
+    // Até 254 caracteres (maxLength do contrato) o pedido é aceito e só não encontra a conta.
+    const longo = `${'a'.repeat(254 - '@exemplo.test'.length)}@exemplo.test`;
+    expect(longo).toHaveLength(254);
+    expect((await pedir('POST', '/api/sessao', { corpo: { identificador: longo, senha: SENHA_HORIZON } })).status).toBe(401);
   });
 
   it('conta desativada: 403 só com a senha correta (CA8)', async () => {
